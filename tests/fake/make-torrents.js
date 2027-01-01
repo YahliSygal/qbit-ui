@@ -36,8 +36,6 @@ add('debian-13-amd64-DVD-1.iso', 'public', { sg: 3.9, ug: 8.2, ago: 4 * D, seede
 // Odd cases
 add('<img src=x onerror=alert(1)>', 'public', { category: '<b>x</b>', tags: '<i>t</i>' });
 add('Waiting Room 2023 1080p', 'hebits', { sg: 12, ug: 13, seeded: 9 * D, ago: 9 * D, category: 'hebits-seed', tags: 'hebits, hebits-ratio', state: 'forcedUP' });
-add('Two Videos 2022 1080p', 'hebits', { sg: 20, seeded: 70 * H, category: 'Radarr', files: [{ name: 'a.mkv', size: 10 * GB }, { name: 'b.mkv', size: 10 * GB }] });
-add('Marked Single S01 1080p', 'hebits', { sg: 9, seeded: 70 * H, category: 'Sonarr', tags: 'hebits-single' });
 add('Empty Tracker 2021 1080p', 'hebits', { seeded: 10 * H, state: 'stoppedUP', tracker: '', category: 'Radarr' });
 add('Somewhere Else 2020', 'other', { seeded: 10 * H });
 add('No Tracker At All', 'none', { state: 'stoppedUP' });

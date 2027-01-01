@@ -5,8 +5,8 @@ Whoever changes the app updates this file in the same commit. The spec and mocku
 Updated 2027-01-01.
 
 ## Steps
-1. Read only: the list, groups, columns, tabs, seeding rules, login. **Built, waiting for Yahli to try it.**
-2. Actions, details, menu, add, delete, pack tagging. Not started.
+1. Read only: the list, groups, columns, tabs, seeding rules, login. Done; Yahli tried it on 2027-01-01.
+2. Actions, details, menu, add, delete. Not started.
 3. HeBits seeder page. Not started.
 4. Settings. Not started.
 5. Light theme, keyboard, 500-torrent check, README. Not started.
@@ -17,8 +17,7 @@ Updated 2027-01-01.
 - Torrents with no rule count under neither "Owes time" nor "Done", since the page can't know.
 - "Errors" needs every tracker's state, which the list doesn't have. One `torrents/info?filter=running&private=true&includeTrackers=true` every 5 minutes gives it.
 - Times left round up. SpeedApp's 3 hours of margin are in the time left, but the text says the tracker's own rule ("Done, 48 hours passed").
-- A torrent tagged both `hebits-pack` and `hebits-single` is a pack.
-- 100 GB is counted in decimal, the smaller reading, so the doubtful ones are packs.
+- Every HeBits torrent that isn't from the seeder counts as a pack (Yahli, 2027-01-01: they all seed for weeks anyway). That replaces the spec's pack detection, automatic `hebits-pack` tagging, `hebits-single` and the "Mark as pack" menu item, so the page never writes anything by itself. Seeder torrents follow the script's tag.
 
 ## Found in 5.1.0 that the spec has differently
 - A stopped torrent's `tracker` isn't empty: qBittorrent falls back to the first tracker in its list. The lookup for an empty one is there anyway.

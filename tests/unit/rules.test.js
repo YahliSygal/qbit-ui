@@ -1,8 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { hostOf, trackerOf, fromLabel, needsTrackerLookup } from '../../src/js/tracker.js';
-import { isPack, needsFiles } from '../../src/js/pack.js';
-import { seedingStatus, DEFAULT_RULES, ruleText } from '../../src/js/rules.js';
+import { seedingStatus, isPack, DEFAULT_RULES, ruleText } from '../../src/js/rules.js';
 
 const GB = 1e9, H = 3600, D = 86400;
 const PK = 'a'.repeat(32);
@@ -12,10 +11,9 @@ const tor = (o = {}) => ({
   state: 'stalledUP', progress: 1, size: 2 * GB, total_size: 2 * GB, downloaded: 2 * GB, uploaded: 0,
   seeding_time: 0, eta: 8640000, ...o,
 });
-const video = (gb, name = 'movie.mkv') => ({ name, size: gb * GB });
-const status = (t, files) => {
+const status = (t) => {
   const tracker = trackerOf(t);
-  return seedingStatus(t, { tracker, pack: tracker.id === 'hebits' && isPack(t, files), rules: DEFAULT_RULES });
+  return seedingStatus(t, { tracker, pack: isPack(t, tracker), rules: DEFAULT_RULES });
 };
 
 // --- tracker detection
@@ -62,43 +60,15 @@ test('From column', () => {
 
 // --- packs
 const hb = (name, o = {}) => tor({ name, host: 'hebits.net', category: 'Sonarr', ...o });
-test('one episode is a single', () => {
-  for (const n of ['Show.S01E02.1080p', 'Show S01E02 1080p WEB-DL', 'show.s01e02-GROUP', 'Show.S01E102.720p']) assert.equal(isPack(hb(n)), false, n);
+const pack = (t) => isPack(t, trackerOf(t));
+test('every HeBits torrent the seeder did not add counts as a pack', () => {
+  for (const o of [{}, { category: 'Radarr' }, { category: '' }, { tags: ['hebits-single'] }]) assert.equal(pack(hb('Show.S01E02.1080p', o)), true);
 });
-test('seasons, ranges and unreadable names are packs', () => {
-  for (const n of ['Show.S01.1080p', 'Show.S01E01-E08', 'Show.S01E01-08.1080p', 'Show.S01E01E02.720p', 'Show S01E01 - E08', 'Show.S01E01-S01E08',
-    'Show.S01E01.S01E02', 'Show S01E01–E08', 'Show.S01E01.E02', 'Show S01E01+E02', 'Show S01E01 & E02', 'Show S01E01 to E08', 'Show.S01-S03.S01E01', 'משהו בעברית', '']) assert.equal(isPack(hb(n)), true, n);
+test('for seeder torrents the tag decides', () => {
+  assert.equal(pack(hb('Show.S01', { category: 'hebits-seed' })), false);
+  assert.equal(pack(hb('Show.S01E02', { category: 'hebits-seed', tags: ['hebits-pack'] })), true);
 });
-const radarr = (o = {}) => hb('Film.2024.1080p', { category: 'Radarr', size: 20 * GB, total_size: 20 * GB, ...o });
-test('a Radarr movie with one video is a single', () => {
-  assert.equal(isPack(radarr(), [video(20), { name: 'sample.mkv', size: 5e7 }, { name: 'film.srt', size: 1e5 }]), false);
-});
-test('a Radarr movie is a pack with two videos, a collection name, or no file list yet', () => {
-  assert.equal(isPack(radarr(), [video(10), video(10, 'b.mp4')]), true);
-  assert.equal(isPack(radarr()), true);
-  assert.equal(isPack(radarr(), []), true);
-  for (const w of ['Complete', 'collection', 'Anthology', 'DUOLOGY', 'Trilogy']) assert.equal(isPack(radarr({ name: `Film.${w}.1080p` }), [video(20)]), true, w);
-});
-test('the one-video rule is only for Radarr', () => assert.equal(isPack(radarr({ category: '' }), [video(20)]), true));
-test('over 100 GB is a pack, also when part of it is skipped', () => {
-  assert.equal(isPack(hb('Show.S01E02', { size: 101 * GB, total_size: 101 * GB })), true);
-  assert.equal(isPack(hb('Show.S01E02', { size: 2 * GB, total_size: 101 * GB })), true);
-  assert.equal(isPack(hb('Show.S01E02', { size: 100 * GB, total_size: 100 * GB })), false);
-});
-test('tags win, and if both are there it stays a pack', () => {
-  assert.equal(isPack(hb('Show.S01', { tags: ['hebits-single'] })), false);
-  assert.equal(isPack(hb('Show.S01E02', { tags: ['hebits-pack'] })), true);
-  assert.equal(isPack(hb('Show.S01E02', { tags: ['hebits-pack', 'hebits-single'] })), true);
-});
-test('for seeder torrents only the tag counts', () => {
-  assert.equal(isPack(hb('Show.S01', { category: 'hebits-seed' })), false);
-  assert.equal(isPack(hb('Show.S01E02', { category: 'hebits-seed', tags: ['hebits-pack'] })), true);
-});
-test('the file list is only asked for when it can change the answer', () => {
-  assert.equal(needsFiles(radarr()), true);
-  for (const o of [{ category: 'Sonarr' }, { tags: ['hebits-pack'] }, { tags: ['hebits-single'] }, { name: 'X Trilogy' }, { total_size: 200 * GB }, { name: 'A.S01E01' }, { has_metadata: false }])
-    assert.equal(needsFiles(radarr(o)), false, JSON.stringify(o));
-});
+test('other trackers have no packs', () => assert.equal(pack(tor({ host: 'speedapp.io', name: 'Show.S01' })), false));
 
 // --- done or not
 test('seeder torrent, 9 days, no hebits-done: waiting, not done', () => {
@@ -124,11 +94,11 @@ test('public, 2 hours, uploaded 10x: done', () => {
   const s = status(tor({ private: false, seeding_time: 2 * H, uploaded: 20 * GB }));
   assert.equal(s.text, 'Done, reached 10x'); assert.equal(s.done, true); assert.equal(s.bar, null);
 });
-test('HeBits single and pack use 3 and 7 days', () => {
-  assert.equal(status(hb('Show.S01E02', { seeding_time: 72 * H })).text, 'Done, 3 days passed');
-  assert.equal(status(hb('Show.S01', { seeding_time: 72 * H })).text, '4d');
-  assert.equal(status(hb('Show.S01', { seeding_time: 168 * H })).text, 'Done, 7 days passed');
+test('HeBits: 3 days for a seeder single, 7 for a pack', () => {
+  assert.equal(status(hb('A', { category: 'hebits-seed', seeding_time: 71 * H })).text, '1h');
+  assert.equal(status(hb('Show.S01E02', { seeding_time: 72 * H })).text, '4d');
   assert.equal(status(hb('Show.S01', { seeding_time: 52 * H })).text, '4d 20h');
+  assert.equal(status(hb('Show.S01E02', { seeding_time: 168 * H })).text, 'Done, 7 days passed');
 });
 test('ratio counts against the bigger of downloaded and size', () => {
   assert.equal(status(hb('S.S01E02', { downloaded: 0, uploaded: 1.9 * GB })).done, false);

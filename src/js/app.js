@@ -5,7 +5,6 @@ import { Groups, el, setText } from './table.js';
 import { COLUMN } from './columns.js';
 import { DEFAULT_RULES } from './rules.js';
 import { needsTrackerLookup, hostOf } from './tracker.js';
-import { needsFiles } from './pack.js';
 import { derive, tabsOf, matches, compare, groupsOf, orderGroups, moveGroup, allTrackersFail, TABS } from './view.js';
 import { loadPrefs, savePrefs, COLUMNS } from './prefs.js';
 import { size, speed, count } from './format.js';
@@ -17,7 +16,6 @@ const store = new Store();
 const rows = new Map(); // hash: the torrent with everything worked out
 
 const hosts = new Map(); // hash: tracker hosts, for torrents whose own `tracker` is empty
-const files = new Map(); // hash: file list, for the ones where it decides pack or not
 let failing = new Set(); // hashes of private torrents whose trackers all fail
 
 let tab = 'all', query = '', loaded = false;
@@ -36,7 +34,7 @@ async function round() {
   try {
     const { changed, removed } = store.apply(await api.maindata(store.rid));
     failures = 0;
-    for (const hash of removed) for (const m of [rows, hosts, files, failing]) m.delete(hash);
+    for (const hash of removed) for (const m of [rows, hosts, failing]) m.delete(hash);
     for (const hash of changed) work(hash);
     loaded = true;
     show();
@@ -54,7 +52,7 @@ async function round() {
 
 const work = (hash) => {
   const t = store.torrents.get(hash);
-  if (t) rows.set(hash, derive(t, { rules, hosts: hosts.get(hash), files: files.get(hash), failing: failing.has(hash) }));
+  if (t) rows.set(hash, derive(t, { rules, hosts: hosts.get(hash), failing: failing.has(hash) }));
 };
 
 // The few things the list itself doesn't say. A handful per round, so the list keeps moving.
@@ -69,10 +67,9 @@ async function lookups() {
       if (!/answered 404/.test(e.message)) throw e; // 404: it was deleted a moment ago
     }
   };
-  for (const { t, tracker } of [...rows.values()]) {
+  for (const { t } of [...rows.values()]) {
     if (!left) break;
     if (needsTrackerLookup(t, hosts.get(t.hash))) await ask(t.hash, hosts, async () => (await api.trackers(t.hash)).map((x) => hostOf(x.url)).filter(Boolean));
-    else if (tracker.id === 'hebits' && !files.has(t.hash) && needsFiles(t)) await ask(t.hash, files, async () => (await api.files(t.hash)).map(({ name, size }) => ({ name, size })));
   }
   if (performance.now() - trackersCheckedAt > TRACKER_CHECK) {
     const before = failing;
@@ -198,12 +195,13 @@ for (const key of COLUMNS) {
   });
   $('columns').append(el('label', {}, box, COLUMN[key].label));
 }
-// Firefox can't tie a popover to its button in CSS yet.
-$('columns').addEventListener('toggle', (e) => {
+// Firefox can't tie a popover to its button in CSS yet. Placed before it opens, so it never jumps.
+$('columns').addEventListener('beforetoggle', (e) => {
   if (e.newState !== 'open') return;
-  const b = $('columns-button').getBoundingClientRect(), p = $('columns');
-  p.style.left = `${Math.max(8, Math.min(b.left, innerWidth - p.offsetWidth - 8))}px`;
-  p.style.top = `${Math.max(8, Math.min(b.bottom + 6, innerHeight - p.offsetHeight - 8))}px`;
+  const b = $('columns-button').getBoundingClientRect(), style = $('columns').style;
+  style.left = `${Math.max(8, Math.min(b.left, innerWidth - 208))}px`;
+  style.top = `${b.bottom + 6}px`;
+  style.maxHeight = `${Math.max(160, innerHeight - b.bottom - 14)}px`;
 });
 
 groups.setColumns(prefs.columns);

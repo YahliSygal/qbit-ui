@@ -26,6 +26,9 @@ export const isComplete = (t) => /UP$|^uploading$/.test(t.state) || (t.has_metad
 export const isStopped = (t) => t.state === 'stoppedUP' || t.state === 'stoppedDL';
 export const isBroken = (t) => t.state === 'error' || t.state === 'missingFiles';
 
+// On HeBits a pack seeds longer. The seeder's script tags its own; everything else there counts as a pack (Yahli's choice).
+export const isPack = (t, tracker) => tracker.id === 'hebits' && (!isSeeder(t) || t.tags.includes('hebits-pack'));
+
 const suffix = (t) => (isStopped(t) || isBroken(t) ? ', on hold' : t.state.startsWith('queued') ? ', queued' : '');
 
 function downloading(t) {
