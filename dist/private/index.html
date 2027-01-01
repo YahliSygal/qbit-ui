@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="viewport" content="width=device-width">
+<meta name="color-scheme" content="dark">
+<meta name="referrer" content="no-referrer">
+<title>Torrents</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="b-20c128e187/app.css">
+<script type="module" src="b-20c128e187/app.js"></script>
+</head>
+<body>
+<header class="top">
+<nav aria-label="Pages"><a class="nav" href="./" aria-current="page">All torrents</a></nav>
+<div class="stats">
+<span id="flag-lost" class="flag bad" role="status" hidden></span>
+<span id="flag-port" class="flag warn" hidden></span>
+<span id="flag-slow" class="flag" hidden>Slow mode</span>
+<span>Down <b id="s-down">0</b></span>
+<span>Up <b id="s-up">0</b></span>
+<span>This session <b id="s-session">0 down, 0 up</b></span>
+<span>Peers <b id="s-peers">0</b></span>
+<span>Free <b id="s-free">0</b></span>
+</div>
+</header>
+<main>
+<h1>All torrents</h1>
+<div id="summary" class="sub">Loading</div>
+<div class="tools">
+<div id="tabs" class="tabs" role="group" aria-label="Show"></div>
+<div class="by"><span id="by-label">Group by</span><div id="grouping" class="tabs" role="group" aria-labelledby="by-label"></div></div>
+<button id="columns-button" class="btn" type="button" popovertarget="columns">Columns</button>
+<input id="filter" type="search" aria-label="Filter torrents" placeholder="Filter torrents" autocomplete="off" spellcheck="false">
+</div>
+<div id="columns" popover aria-label="Columns"></div>
+<p id="sorted" role="status" class="unseen"></p>
+<div id="groups"></div>
+<p id="empty" class="sub" hidden></p>
+</main>
+<noscript>This page needs JavaScript.</noscript>
+</body>
+</html>
