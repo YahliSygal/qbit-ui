@@ -28,7 +28,10 @@ export function build(out = join(ROOT, 'dist')) {
     writeFileSync(join(out, side, 'index.html'), files.get(page).replaceAll('__BUILD__', folder));
     write(side, 'app.css');
   }
-  for (const name of js) write(name === 'login.js' ? 'public' : 'private', name);
+  for (const name of js) {
+    if (name !== 'login.js') write('private', name);
+    if (name === 'login.js' || name === 'theme.js') write('public', name);
+  }
   return folder;
 }
 

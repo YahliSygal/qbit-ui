@@ -8,8 +8,8 @@ Updated 2027-01-01.
 1. Read only: the list, groups, columns, tabs, seeding rules, login. Done; Yahli tried it on 2027-01-01.
 2. Actions, details, menu, add, delete. Done.
 3. HeBits seeder page. Done.
-4. Settings. **Built on `step-4-settings`, waiting for Yahli to try it.** The theme choice comes with the light theme in step 5.
-5. Light theme, keyboard, 500-torrent check, README. Not started.
+4. Settings. Done.
+5. Light theme, keyboard, 500-torrent check, README. **Built on `step-5-finish`, waiting for Yahli to try it.**
 
 ## Decisions
 - Everything that changes something is a `post()` in `src/js/api.js`. A unit test holds the exact list, so a new one is added on purpose. Nothing is sent without a click.
@@ -25,6 +25,7 @@ Updated 2027-01-01.
 - A tracker that's only an IP address counts as Public, even if the torrent is marked private (Yahli, 2027-01-01). So "Pause everything except HeBits" pauses those too.
 - Stalled torrents say "Stalled" in the Up column when seeding, in Down when downloading.
 - The seeder page's tables show 4 rows until "Show all". 
+- Every colour is a `light-dark()` pair at the top of `app.css`; a test checks the contrast of both and that no other colours creep in. `js/theme.js` is a classic script so the theme is set before the first drawing.
 - Settings are drafts until "Save changes". Only changed keys are sent, plus the partner of a pair: 5.1.0 ignores a schedule's hour without its minutes, and a ratio or time limit without its on/off (`PAIRS` in `settings.js`). After saving, the settings are read back and the page names the ones qBittorrent didn't take.
 - Editing a category sends its own download folder along, because `editCategory` drops it otherwise.
 - Asking first goes beyond the spec's list: everything in `RISK` in `settings.js` can lock him out.

@@ -30,6 +30,17 @@ curl --data-urlencode 'json={"alternative_webui_enabled":false}' http://127.0.0.
 
 After a qBittorrent update, run the checks below against the new version before relying on it.
 
+## Keys
+
+| Key | In the list |
+|---|---|
+| Up, Down, Home, End | move and select. With Shift, select more; with Ctrl, move only |
+| Space | add or take away from the selection |
+| Ctrl+A | select everything on the page |
+| Enter | open the details |
+| Delete, F2, menu key | delete (asks first), rename, menu |
+| Escape | close the menu, then the details, then drop the selection |
+
 ## Working on it
 
 Source is in `src/`. `dist/` is committed, so run the build before every commit (a test fails if you forget):

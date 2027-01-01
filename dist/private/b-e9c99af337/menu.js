@@ -2,11 +2,13 @@
 import { el, attr } from './dom.js';
 
 let open = []; // the menu and its submenus, outermost first
+let before = null; // what had the focus
 
 export function closeMenu() {
   for (const m of open) m.remove();
   open = [];
 }
+const back = () => { closeMenu(); before?.focus({ preventScroll: true }); };
 const closeFrom = (level) => { for (const m of open.splice(level)) m.remove(); };
 const usable = (m) => [...m.querySelectorAll('button')];
 
@@ -37,7 +39,7 @@ function build(items, level, label) {
     b.addEventListener('click', () => {
       if (item.off) return;
       if (item.sub) { usable(b.openSub())[0]?.focus(); return; }
-      closeMenu();
+      back();
       item.run();
     });
     m.append(b);
@@ -47,7 +49,7 @@ function build(items, level, label) {
     if (to !== undefined) list.at(to % list.length)?.focus();
     else if (e.key === 'ArrowRight') { const s = list[i]?.openSub(); if (s) usable(s)[0]?.focus(); }
     else if (e.key === 'ArrowLeft' && level > 0) { usable(open[level - 1]).find((b) => b.getAttribute('aria-expanded') === 'true')?.focus(); closeFrom(level); }
-    else if (['Escape', 'Tab', 'PageUp', 'PageDown'].includes(e.key)) closeMenu();
+    else if (['Escape', 'Tab', 'PageUp', 'PageDown'].includes(e.key)) back();
     else return;
     e.preventDefault();
     e.stopPropagation();
@@ -60,6 +62,7 @@ function build(items, level, label) {
 
 export function openMenu(x, y, items) {
   closeMenu();
+  before = document.activeElement;
   const m = build(items, 0, 'Torrent actions');
   place(m, x, y, x);
   m.tabIndex = -1;

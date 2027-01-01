@@ -45,6 +45,8 @@ export class Groups {
     this.#root.replaceChildren();
   }
 
+  rowOf(hash) { return this.#rows.get(hash); }
+
   // groups: in page order, each with its rows in order.
   show(groups, { sort, rules, headers, selected }) {
     const live = new Set();
@@ -66,7 +68,7 @@ export class Groups {
   #row(row, selected) {
     let tr = this.#rows.get(row.t.hash);
     if (!tr) {
-      tr = el('tr');
+      tr = el('tr', { tabIndex: -1 });
       tr.hash = row.t.hash;
       for (const c of this.#columns) tr.append(c === NAME ? el('th', { scope: 'row', dir: 'auto' }) : el('td'));
       tr.firstChild.style.textAlign = 'left';
@@ -91,7 +93,7 @@ export class Groups {
     v.up = el('button', { type: 'button', onclick: () => this.#move(g.id, -1) }, arrow('M2 8l4-4 4 4'));
     v.down = el('button', { type: 'button', onclick: () => this.#move(g.id, 1) }, arrow('M2 4l4 4 4-4'));
     v.head = el('div', { className: 'head' }, v.name, v.rule, v.total, el('span', { className: 'moves' }, v.up, v.down));
-    const scroll = el('div', { className: 'scroll', tabIndex: 0 }, el('table', {}, el('thead', {}, el('tr', {}, ...ths.map((t) => t.cell))), v.body));
+    const scroll = el('div', { className: 'scroll' }, el('table', {}, el('thead', {}, el('tr', {}, ...ths.map((t) => t.cell))), v.body));
     scroll.setAttribute('role', 'region');
     scroll.setAttribute('aria-label', g.name || 'Torrents');
     v.section = el('section', { className: 'group' }, v.head, scroll);
