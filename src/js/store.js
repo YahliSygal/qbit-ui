@@ -3,7 +3,8 @@ import { hostOf } from './tracker.js';
 
 // Only these are kept. `tracker` and `magnet_uri` hold passkeys, so they never get past this file.
 const FIELDS = ['name', 'category', 'private', 'has_metadata', 'state', 'progress', 'size', 'total_size', 'downloaded', 'uploaded', 'completed', 'amount_left',
-  'ratio', 'eta', 'seeding_time', 'num_seeds', 'num_complete', 'num_leechs', 'num_incomplete', 'added_on', 'last_activity', 'dlspeed', 'upspeed'];
+  'ratio', 'eta', 'seeding_time', 'num_seeds', 'num_complete', 'num_leechs', 'num_incomplete', 'added_on', 'last_activity', 'dlspeed', 'upspeed',
+  'completion_on', 'availability', 'save_path', 'force_start', 'seq_dl', 'super_seeding', 'dl_limit', 'up_limit', 'ratio_limit', 'seeding_time_limit', 'inactive_seeding_time_limit'];
 const BLANK = { name: '', category: '', tags: [], host: '', private: null, state: 'unknown', progress: 0, size: 0, downloaded: 0, uploaded: 0, seeding_time: 0 };
 
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);

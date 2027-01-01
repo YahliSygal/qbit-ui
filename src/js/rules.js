@@ -29,7 +29,11 @@ export const isBroken = (t) => t.state === 'error' || t.state === 'missingFiles'
 // On HeBits a pack seeds longer. The seeder's script tags its own; everything else there counts as a pack (Yahli's choice).
 export const isPack = (t, tracker) => tracker.id === 'hebits' && (!isSeeder(t) || t.tags.includes('hebits-pack'));
 
-const suffix = (t) => (isStopped(t) || isBroken(t) ? ', on hold' : t.state.startsWith('queued') ? ', queued' : '');
+export const ruleHours = (rule, pack) => (pack ? rule.packHours : rule.hours);
+const goal = (t, rule) => rule.ratio * Math.max(t.downloaded || 0, t.size || 0);
+export const toGoal = (t, rule) => Math.max(0, goal(t, rule) - t.uploaded); // bytes still to upload
+
+const suffix = (t) => (isStopped(t) || isBroken(t) ? ', on hold' : t.state.startsWith('queued') ? ', queued' : t.state === 'stalledDL' ? ', stalled' : '');
 
 function downloading(t) {
   const out = { done: null, tone: 'loading', bar: t.progress, left: null };
@@ -48,10 +52,9 @@ export function seedingStatus(t, { tracker, pack, rules }) {
   if (!rule) return { ...plain, done: null, tone: 'none', text: 'No rule set' };
   if (isSeeder(t) && t.tags.includes('hebits-done')) return { ...plain, done: true, tone: 'done', text: 'Done, HeBits agrees' };
 
-  const hours = pack ? rule.packHours : rule.hours;
+  const hours = ruleHours(rule, pack);
   const needed = (hours + rule.margin) * 3600;
-  const goal = rule.ratio * Math.max(t.downloaded || 0, t.size || 0);
-  const byRatio = goal > 0 && t.uploaded >= goal;
+  const byRatio = goal(t, rule) > 0 && toGoal(t, rule) === 0;
   const byTime = t.seeding_time >= needed;
   if (byRatio || byTime) {
     if (isSeeder(t)) return { ...plain, done: false, tone: 'waiting', left: 0, text: 'Waiting for HeBits' };

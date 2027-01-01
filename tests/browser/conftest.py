@@ -12,6 +12,9 @@ class Fake:
     def steer(self, **what):
         urllib.request.urlopen(urllib.request.Request(URL + "/_test", json.dumps(what).encode(), method="POST")).read()
 
+    def posts(self):
+        return json.load(urllib.request.urlopen(URL + "/_test"))["posts"]
+
     def log(self):
         return json.load(urllib.request.urlopen(URL + "/_test"))["log"]
 

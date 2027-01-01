@@ -16,13 +16,17 @@ export function hostOf(url) {
 
 const byHost = (host) => KNOWN.find((k) => k.hosts.some((h) => host === h || host.endsWith('.' + h)));
 
+// Private trackers have names. A bare address is a public one, whatever the torrent file claims about itself.
+const isAddress = (host) => host.startsWith('[') || /^\d{1,3}(\.\d{1,3}){3}$/.test(host);
+
 // `lookedUp`: the hosts torrents/trackers gave, once it was asked.
 export function trackerOf(t, lookedUp) {
   if (isSeeder(t) || t.tags.includes('hebits')) return known('hebits');
   const hosts = t.host ? [t.host] : lookedUp || [];
   for (const k of KNOWN) if (hosts.some((h) => byHost(h) === k)) return known(k.id);
-  if (t.private === false) return { id: 'public', name: 'Public', rule: 'public' };
-  if (hosts.length) return { id: 'host:' + hosts[0], name: hosts[0], rule: null };
+  const named = hosts.filter((h) => !isAddress(h));
+  if (t.private === false || (hosts.length && !named.length)) return { id: 'public', name: 'Public', rule: 'public' };
+  if (named.length) return { id: 'host:' + named[0], name: named[0], rule: null };
   if (t.has_metadata === false) return { id: 'unknown', name: 'Not known yet', rule: null };
   return { id: 'other', name: 'Other private', rule: null };
 }

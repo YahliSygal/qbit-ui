@@ -1,13 +1,20 @@
 // The page: asks qBittorrent for news, and shows it.
 import * as api from './api.js';
 import { Store } from './store.js';
-import { Groups, el, setText } from './table.js';
+import { Groups } from './table.js';
+import { el, setText } from './dom.js';
+import { Details } from './details.js';
+import { openMenu } from './menu.js';
+import { torrentMenu } from './torrentmenu.js';
+import * as cmd from './commands.js';
+import { pausePlan, startPlan } from './actions.js';
 import { COLUMN } from './columns.js';
 import { DEFAULT_RULES } from './rules.js';
 import { needsTrackerLookup, hostOf } from './tracker.js';
 import { derive, tabsOf, matches, compare, groupsOf, orderGroups, moveGroup, allTrackersFail, TABS } from './view.js';
 import { loadPrefs, savePrefs, COLUMNS } from './prefs.js';
 import { size, speed, count } from './format.js';
+import { say } from './dialogs.js';
 
 const $ = (id) => document.getElementById(id);
 const prefs = loadPrefs();
@@ -25,11 +32,12 @@ let tab = 'all', query = '', loaded = false;
 const LOOKUPS_PER_ROUND = 5;
 const TRACKER_CHECK = 5 * 60e3;
 const RETRY = [5, 10, 20, 30];
-let timer = 0, busy = false, failures = 0, trackersCheckedAt = -Infinity;
+let timer = 0, busy = false, again = false, failures = 0, trackersCheckedAt = -Infinity;
 
 async function round() {
-  if (busy) return;
+  if (busy) { again = true; return; } // something changed meanwhile: go once more right after
   busy = true;
+  again = false;
   clearTimeout(timer);
   try {
     const { changed, removed } = store.apply(await api.maindata(store.rid));
@@ -38,16 +46,18 @@ async function round() {
     for (const hash of changed) work(hash);
     loaded = true;
     show();
-    if (await lookups()) show();
+    await details.load();
+    if (!again && await lookups()) show();
   } catch (e) {
     if (e instanceof api.SessionEnded) return sessionEnded();
     failures++;
     store.reset();
     showConnection();
+    console.warn(e.message);
   } finally {
     busy = false;
   }
-  if (!document.hidden) timer = setTimeout(round, 1000 * (failures ? RETRY[Math.min(failures, RETRY.length) - 1] : prefs.refresh));
+  if (!document.hidden) timer = setTimeout(round, 1000 * (again && !failures ? 0 : failures ? RETRY[Math.min(failures, RETRY.length) - 1] : prefs.refresh));
 }
 
 const work = (hash) => {
@@ -64,7 +74,7 @@ async function lookups() {
       const answer = await call();
       if (answer) { known.set(hash, answer); work(hash); news = true; }
     } catch (e) {
-      if (!/answered 404/.test(e.message)) throw e; // 404: it was deleted a moment ago
+      if (e.status !== 404) throw e; // 404: it was deleted a moment ago
     }
   };
   for (const { t } of [...rows.values()]) {
@@ -144,7 +154,14 @@ function show() {
     savePrefs(prefs);
   }
   shown = order.filter((id) => byId.has(id)).map((id) => byId.get(id));
-  groups.show(shown, { sort: prefs.sort, rules, headers: prefs.groupBy !== 'none' });
+  // Only what's on the page can be selected, so an action never touches something hidden.
+  const visible = new Set(listed.map((r) => r.t.hash));
+  for (const hash of selected) if (!visible.has(hash)) selected.delete(hash);
+  groups.show(shown, { sort: prefs.sort, rules, headers: prefs.groupBy !== 'none', selected });
+  details.update(rows.get(details.hash));
+  const plan = pausePlan(all, Date.now() / 1000), stopped = startPlan(all);
+  $('pause-others').disabled = !plan.stop.length;
+  $('start-all').disabled = !stopped.normal.length && !stopped.forced.length;
 
   $('empty').hidden = listed.length > 0;
   setText($('empty'), all.length ? 'No torrents here.' : 'No torrents yet.');
@@ -174,7 +191,77 @@ function showSummary(all) {
     (owing ? `${owing.toLocaleString('en-US')} still ${owing === 1 ? 'owes' : 'owe'} seeding time.` : 'None owe seeding time.'));
 }
 
+// --- selecting, the details and the menu
+
+const selected = new Set();
+let anchor = '';
+const inOrder = () => shown.flatMap((g) => g.rows.map((r) => r.t.hash));
+const selectedRows = () => [...selected].map((h) => rows.get(h)).filter(Boolean);
+
+const details = new Details($('details'), prefs.panel, () => (selected.has(details.hash) ? selectedRows() : [rows.get(details.hash)].filter(Boolean)), {
+  resized(height) { prefs.panel = height; savePrefs(prefs); },
+  closed() { selected.clear(); show(); },
+  refresh: round,
+});
+cmd.connect({ refresh: round, sessionEnded });
+
+function select(hash, { ctrl, shift }) {
+  if (shift && anchor) {
+    const list = inOrder(), [a, b] = [list.indexOf(anchor), list.indexOf(hash)].sort((x, y) => x - y);
+    if (!ctrl) selected.clear();
+    for (const h of a < 0 ? [hash] : list.slice(a, b + 1)) selected.add(h);
+  } else if (ctrl) {
+    if (!selected.delete(hash)) selected.add(hash);
+    anchor = hash;
+  } else {
+    selected.clear();
+    selected.add(hash);
+    anchor = hash;
+  }
+}
+const rowAt = (e) => e.target.closest('tbody tr')?.hash;
+$('groups').addEventListener('mousedown', (e) => { if (e.shiftKey && rowAt(e)) e.preventDefault(); }); // no text selection
+$('groups').addEventListener('click', (e) => {
+  const hash = rowAt(e);
+  if (!hash) return;
+  select(hash, { ctrl: e.ctrlKey || e.metaKey, shift: e.shiftKey });
+  if (selected.has(hash)) details.open(hash);
+  show();
+});
+$('groups').addEventListener('contextmenu', (e) => {
+  const hash = rowAt(e);
+  if (!hash) return;
+  e.preventDefault();
+  if (!selected.has(hash)) { select(hash, {}); show(); }
+  const chosen = [...selected], current = () => chosen.map((h) => rows.get(h)).filter(Boolean);
+  openMenu(e.clientX, e.clientY, torrentMenu(current, {
+    categories: [...store.categories.keys()].sort(), tags: [...store.tags].sort(), queueing: store.server.queueing,
+    openLimits: () => { details.open(hash, 'limits'); show(); },
+  }));
+});
+document.addEventListener('keydown', (e) => {
+  if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'a' || e.target.closest('input, textarea, select, dialog')) return;
+  e.preventDefault();
+  for (const h of inOrder()) selected.add(h);
+  show();
+});
+
 // --- the buttons
+
+const addable = () => [...store.categories.keys()].filter((c) => c !== 'hebits-seed').sort();
+$('pause-others').addEventListener('click', () => cmd.pauseOthers([...rows.values()]));
+$('start-all').addEventListener('click', () => cmd.start([...rows.values()]));
+$('add').addEventListener('click', () => cmd.add(addable()));
+
+const hasFiles = (e) => e.dataTransfer?.types.includes('Files');
+addEventListener('dragover', (e) => { if (hasFiles(e)) e.preventDefault(); });
+addEventListener('drop', (e) => {
+  if (!hasFiles(e) || e.target.closest('dialog')) return;
+  e.preventDefault();
+  const files = [...e.dataTransfer.files].filter((f) => /\.torrent$/i.test(f.name));
+  if (files.length) cmd.add(addable(), files);
+  else say('Only .torrent files can be dropped here.', true);
+});
 
 const buttons = (root, list, onclick) => Object.fromEntries(list.map(([id, label]) => {
   const b = el('button', { type: 'button', textContent: label, onclick: () => onclick(id) });

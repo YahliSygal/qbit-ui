@@ -35,6 +35,13 @@ test('hosts and subdomains decide the tracker', () => {
   assert.notEqual(trackerOf(tor({ host: 'hebits.net.evil.org' })).id, 'hebits');
 });
 test('a torrent that is not private is Public', () => assert.equal(trackerOf(tor({ private: false, host: 'x.org' })).id, 'public'));
+test('a tracker that is only an IP address is Public, even when the torrent is marked private', () => {
+  for (const url of ['udp://91.216.110.53:451/announce', 'http://[2001:db8::1]:80/announce']) assert.equal(trackerOf(tor({ host: hostOf(url) })).id, 'public', url);
+  assert.equal(trackerOf(tor(), ['10.0.0.1']).id, 'public');
+  assert.equal(trackerOf(tor({ host: '1.2.3.4.example.org' })).id, 'host:1.2.3.4.example.org');
+  assert.equal(trackerOf(tor({ host: '91.216.110.53', tags: ['hebits'] })).id, 'hebits');
+  assert.equal(trackerOf(tor(), ['10.0.0.1', 'else.org']).id, 'host:else.org');
+});
 test('tracker empty and stopped is found through torrents/trackers', () => {
   const t = tor({ state: 'stoppedUP' });
   assert.equal(needsTrackerLookup(t), true);
@@ -118,6 +125,7 @@ test('a download shows progress, and is never done', () => {
   assert.equal(dl({ eta: 8640000 }).text, '62%');
   assert.equal(dl({ state: 'stoppedDL' }).text, '62%, on hold');
   assert.equal(dl({ state: 'queuedDL' }).text, '62%, queued');
+  assert.equal(dl({ state: 'stalledDL' }).text, '62%, stalled');
   assert.equal(dl({ state: 'metaDL', has_metadata: false, progress: 0 }).text, 'Getting details');
   assert.equal(dl({ state: 'checkingDL' }).text, 'Checking');
   assert.equal(dl({ progress: 0.9999 }).text, '99%, 1 min left');
