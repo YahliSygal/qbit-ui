@@ -51,7 +51,7 @@ def test_hostile_names_are_plain_text(ui):
     expect(row(ui, "<img src=x onerror=alert(1)>")).to_be_visible()
     ui.get_by_role("button", name="Category", exact=True).click()
     expect(ui.get_by_role("heading", name="<b>x</b>")).to_be_visible()
-    assert ui.locator("main img, main b, main i").count() == 0
+    assert ui.locator("#page-all img, #page-all b, #page-all i").count() == 0
     assert ui.problems == []
 
 
@@ -108,7 +108,7 @@ def test_group_order_is_remembered(ui):
 
 def test_grouping_none_hides_headers(ui):
     ui.get_by_role("button", name="None", exact=True).click()
-    assert ui.locator("h2:visible").count() == 0 and ui.locator("section.group").count() == 1
+    assert ui.locator("h2:visible").count() == 0 and ui.locator("section.group:visible").count() == 1
     assert ui.locator("tbody tr").count() == 500
 
 

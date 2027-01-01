@@ -7,7 +7,7 @@ Updated 2027-01-01.
 ## Steps
 1. Read only: the list, groups, columns, tabs, seeding rules, login. Done; Yahli tried it on 2027-01-01.
 2. Actions, details, menu, add, delete. Done.
-3. HeBits seeder page. Not started.
+3. HeBits seeder page. **Built on `step-3-seeder`, waiting for Yahli to try it.**
 4. Settings. Not started.
 5. Light theme, keyboard, 500-torrent check, README. Not started.
 
@@ -24,6 +24,7 @@ Updated 2027-01-01.
 - "Errors" needs every tracker's state, which the list doesn't have. One `torrents/info?filter=running&private=true&includeTrackers=true` every 5 minutes gives it.
 - A tracker that's only an IP address counts as Public, even if the torrent is marked private (Yahli, 2027-01-01). So "Pause everything except HeBits" pauses those too.
 - Stalled torrents say "Stalled" in the Up column when seeding, in Down when downloading.
+- The seeder page's tables show 4 rows until "Show all". "Seeder size" is 800 GB in `prefs.js` until Settings (step 4) can change it.
 - Times left round up. SpeedApp's 3 hours of margin are in the time left, but the text says the tracker's own rule ("Done, 48 hours passed").
 - Every HeBits torrent that isn't from the seeder counts as a pack (Yahli, 2027-01-01: they all seed for weeks anyway). That replaces the spec's pack detection, automatic `hebits-pack` tagging, `hebits-single` and the "Mark as pack" menu item, so the page never writes anything by itself. Seeder torrents follow the script's tag.
 

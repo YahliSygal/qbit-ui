@@ -8,24 +8,25 @@
 <meta name="referrer" content="no-referrer">
 <title>Torrents</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="b-3090138b31/app.css">
-<script type="module" src="b-3090138b31/app.js"></script>
+<link rel="stylesheet" href="b-9f54cacf9b/app.css">
+<script type="module" src="b-9f54cacf9b/app.js"></script>
 </head>
 <body>
 <header class="top">
-<nav aria-label="Pages"><a class="nav" href="./" aria-current="page">All torrents</a></nav>
+<nav aria-label="Pages"><a class="nav" href="#all" aria-current="page">All torrents</a><a class="nav" href="#seeder">HeBits seeder</a></nav>
 <div class="stats">
 <span id="flag-lost" class="flag bad" role="status" hidden></span>
 <span id="flag-port" class="flag warn" hidden></span>
 <span id="flag-slow" class="flag" hidden>Slow mode</span>
 <span>Down <b id="s-down">0</b></span>
 <span>Up <b id="s-up">0</b></span>
-<span>This session <b id="s-session">0 down, 0 up</b></span>
-<span>Peers <b id="s-peers">0</b></span>
+<span class="list-only">This session <b id="s-session">0 down, 0 up</b></span>
+<span class="list-only">Peers <b id="s-peers">0</b></span>
 <span>Free <b id="s-free">0</b></span>
 </div>
 </header>
 <main>
+<div id="page-all">
 <div class="title">
 <div><h1>All torrents</h1>
 <div id="summary" class="sub">Loading</div></div>
@@ -45,6 +46,8 @@
 <p id="sorted" role="status" class="unseen"></p>
 <div id="groups"></div>
 <p id="empty" class="sub" hidden></p>
+</div>
+<div id="page-seeder" hidden></div>
 </main>
 <section id="details" aria-label="Selected torrent" hidden></section>
 <div id="message" role="status" hidden><span></span><button type="button" aria-label="Close">×</button></div>
