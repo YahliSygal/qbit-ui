@@ -26,7 +26,7 @@ def tab_counts(page):
 def test_rows_match_the_mockup(ui):
     left = lambda n: cell(ui, n, "Seeding time left")
     expect(left("The Lantern Keepers S02 1080p BluRay x265")).to_have_text("4d 20h")
-    expect(left("Harbor Nine 2026 2160p WEB-DL")).to_have_text("1d 18h")  # single, once its file list is in
+    expect(left("Harbor Nine 2026 2160p WEB-DL")).to_have_text("5d 18h")
     expect(left("Salt Road S01E04 1080p WEB-DL")).to_have_text("Done, reached 1:1")
     expect(left("Quiet Meridian 2024 1080p BluRay Remux")).to_have_text("Done, HeBits agrees")
     expect(left("Northbound S03E07 1080p WEB-DL")).to_have_text("62%, 1 min left")

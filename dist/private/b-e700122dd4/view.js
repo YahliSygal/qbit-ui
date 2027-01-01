@@ -1,12 +1,11 @@
 // From torrents to what the page shows: tabs, filter, groups and order. No DOM in here.
 import { trackerOf, fromLabel } from './tracker.js';
-import { isPack } from './pack.js';
-import { seedingStatus, isComplete, isStopped, isBroken } from './rules.js';
+import { seedingStatus, isPack, isComplete, isStopped, isBroken } from './rules.js';
 
 // A row: the torrent plus everything worked out from it.
-export function derive(t, { rules, hosts, files, failing = false }) {
+export function derive(t, { rules, hosts, failing = false }) {
   const tracker = trackerOf(t, hosts);
-  const pack = tracker.id === 'hebits' && isPack(t, files);
+  const pack = isPack(t, tracker);
   const stopped = isStopped(t);
   const trackerDown = failing && t.private === true && !stopped;
   const problem = t.state === 'missingFiles' ? 'Files missing' : t.state === 'error' ? 'Error' : trackerDown ? 'Tracker not working' : '';

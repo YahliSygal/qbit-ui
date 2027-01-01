@@ -21,6 +21,5 @@ function get(path, params = {}) {
 }
 
 export const maindata = (rid) => get('sync/maindata', { rid });
-export const files = (hash) => get('torrents/files', { hash });
 export const trackers = (hash) => get('torrents/trackers', { hash });
 export const runningPrivate = () => get('torrents/info', { filter: 'running', private: true, includeTrackers: true });
