@@ -21,7 +21,7 @@ function pool(name, title, last, redraw) {
     setText(line, `${count(d.rows.length, 'torrent')}, ${d.finished} finished. Uploaded ${size(d.uploaded, true)} so far.`);
     const rows = p.open ? d.rows : d.rows.slice(0, FEW);
     grid.show(rows);
-    for (const tr of grid.body.rows) { tr.hash = tr.item.t.hash; tr.classList.toggle('sel', selected.has(tr.hash)); }
+    for (const tr of grid.body.rows) { if (!tr.hasAttribute('tabindex')) tr.tabIndex = -1; tr.hash = tr.item.t.hash; tr.classList.toggle('sel', selected.has(tr.hash)); }
     grid.node.hidden = !rows.length;
     more.hidden = d.rows.length <= FEW;
     setText(more, p.open ? 'Show fewer' : `Show all ${d.rows.length}`);
@@ -49,6 +49,8 @@ export class SeederPage {
     space.setAttribute('aria-label', 'Space');
     root.append(el('h1', { textContent: 'HeBits seeder' }), el('p', { className: 'sub', textContent: 'The script adds and removes these by itself. If you pause a finished one, it starts it again within 5 minutes.' }), space, el('div', { className: 'pools' }, this.ratio.node, this.points.node));
   }
+
+  rowOf(hash) { return [this.ratio, this.points].flatMap((p) => [...p.node.querySelectorAll('tbody tr')]).find((tr) => tr.hash === hash); }
 
   // Returns the hashes on the page.
   show(all, total, selected) {

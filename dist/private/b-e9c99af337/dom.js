@@ -10,6 +10,7 @@ export const attr = (e, attrs) => { for (const [k, v] of Object.entries(attrs)) 
 
 // Put `nodes` in `parent` in this order, moving only the ones that are out of place. moveBefore keeps focus and scrolling.
 export function arrange(parent, nodes) {
+  const focus = parent.moveBefore ? null : document.activeElement;
   let at = parent.firstChild;
   for (const node of nodes) {
     if (node === at) { at = at.nextSibling; continue; }
@@ -17,6 +18,7 @@ export function arrange(parent, nodes) {
     else parent.insertBefore(node, at);
   }
   while (at) { const next = at.nextSibling; at.remove(); at = next; }
+  if (focus && focus !== document.activeElement && parent.contains(focus)) focus.focus({ preventScroll: true });
 }
 
 // Has to run right inside a click: this page is plain http, where the modern clipboard isn't available.

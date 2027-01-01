@@ -206,6 +206,7 @@ export class SettingsPage {
       card('Table and layout', this.#field('ui', 'groupBy', 'Group torrents by', { type: 'select', options: [['tracker', 'Tracker'], ['category', 'Category'], ['none', 'None']] }),
         el('label', { className: 'row' }, el('span', {}, 'Order of the groups', note), names),
         this.#field('ui', 'rows', 'Row height', { type: 'select', options: [['compact', 'Compact'], ['roomy', 'Roomy']] }),
+        this.#field('ui', 'theme', 'Theme', { type: 'select', options: [['dark', 'Dark'], ['light', 'Light'], ['system', 'Follow Windows']] }),
         this.#field('ui', 'refresh', 'Refresh every, seconds', { type: 'number', read: (s) => (/^\d+$/.test(s.trim()) && s >= 1 && s <= 60 ? { value: Number(s) } : { error: 'Type a number from 1 to 60' }) })),
       card('Columns', el('div', { className: 'checks' }, ...COLUMNS.map(box))),
       para(HERE, 'note'),

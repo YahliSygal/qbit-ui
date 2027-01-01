@@ -17,6 +17,7 @@ export const DEFAULT_PREFS = {
   sort: { key: 'added', dir: -1 },
   refresh: 2,
   panel: 300, // height of the details
+  theme: 'dark', // js/theme.js reads this one by itself
   rows: 'compact',
   rules: DEFAULT_RULES,
   packTag: 'hebits-pack',
@@ -39,6 +40,7 @@ export function loadPrefs(storage = localStorage) {
   if (strings(s.columns)) p.columns = COLUMNS.filter((c) => s.columns.includes(c));
   if (['name', ...COLUMNS].includes(s.sort?.key) && [1, -1].includes(s.sort.dir)) p.sort = { key: s.sort.key, dir: s.sort.dir };
   if (s.refresh >= 1 && s.refresh <= 60) p.refresh = s.refresh;
+  if (['light', 'system'].includes(s.theme)) p.theme = s.theme;
   if (s.rows === 'roomy') p.rows = 'roomy';
   if (typeof s.packTag === 'string' && s.packTag.trim()) p.packTag = s.packTag.trim();
   for (const [id, r] of Object.entries(s.rules || {})) {

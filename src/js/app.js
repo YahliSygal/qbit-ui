@@ -137,6 +137,7 @@ function show() {
   if (page === 'seeder') {
     keepSelected(seederPage.show(all, prefs.seederSize, selected));
     details.update(rows.get(details.hash));
+    rove();
     return;
   }
 
@@ -164,6 +165,7 @@ function show() {
   keepSelected(listed.map((r) => r.t.hash));
   groups.show(shown, { sort: prefs.sort, rules: prefs.rules, headers: prefs.groupBy !== 'none', selected });
   details.update(rows.get(details.hash));
+  rove();
   const plan = pausePlan(all, Date.now() / 1000), stopped = startPlan(all);
   $('pause-others').disabled = !plan.stop.length;
   $('start-all').disabled = !stopped.normal.length && !stopped.forced.length;
@@ -237,6 +239,53 @@ main.addEventListener('click', (e) => {
   select(hash, { ctrl: e.ctrlKey || e.metaKey, shift: e.shiftKey });
   if (selected.has(hash)) details.open(hash);
   show();
+  goTo(hash);
+});
+
+// One row can be reached with Tab; from there it's the arrow keys.
+let cursor = '', cursorRow = null;
+const rowOf = (hash) => (page === 'seeder' ? seederPage : groups).rowOf(hash);
+function rove() {
+  const list = inOrder();
+  if (!list.includes(cursor)) cursor = list[0] || '';
+  const tr = rowOf(cursor);
+  if (tr === cursorRow && tr?.tabIndex === 0) return;
+  if (cursorRow) cursorRow.tabIndex = -1;
+  if (tr) tr.tabIndex = 0;
+  cursorRow = tr;
+}
+function goTo(hash) {
+  cursor = hash;
+  rove();
+  cursorRow?.focus({ preventScroll: true });
+  cursorRow?.scrollIntoView({ block: 'nearest' });
+}
+main.addEventListener('focusin', (e) => { const hash = e.target.matches('tbody tr') && e.target.hash; if (hash && hash !== cursor) { cursor = hash; rove(); } });
+main.addEventListener('keydown', (e) => {
+  const hash = e.target.matches('tbody tr') && e.target.hash, ctrl = e.ctrlKey || e.metaKey;
+  if (!hash || e.altKey) return;
+  const list = inOrder(), i = list.indexOf(hash), to = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: list.length - 1 }[e.key];
+  const chosen = () => (selected.has(hash) ? selectedRows() : [rows.get(hash)]);
+  if (to !== undefined) {
+    const next = list[Math.max(0, Math.min(to, list.length - 1))];
+    if (!anchor || !list.includes(anchor)) anchor = hash;
+    if (!ctrl || e.shiftKey) {
+      select(next, { shift: e.shiftKey });
+      if (details.hash) details.open(next);
+      show();
+    }
+    goTo(next);
+  } else if (e.key === ' ') { select(hash, { ctrl: true }); show(); }
+  else if (e.key === 'Enter') { select(hash, {}); details.open(hash); show(); }
+  else if (e.key === 'Delete') cmd.remove(chosen());
+  else if (e.key === 'F2') cmd.rename(rows.get(hash));
+  else return;
+  e.preventDefault();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('dialog, :popover-open') || e.target.matches('input, select, textarea')) return;
+  if (details.hash) details.close();
+  else if (selected.size) { selected.clear(); show(); }
 });
 main.addEventListener('contextmenu', (e) => {
   const hash = rowAt(e);
@@ -244,7 +293,10 @@ main.addEventListener('contextmenu', (e) => {
   e.preventDefault();
   if (!selected.has(hash)) { select(hash, {}); show(); }
   const chosen = [...selected], current = () => chosen.map((h) => rows.get(h)).filter(Boolean);
-  openMenu(e.clientX, e.clientY, torrentMenu(current, {
+  // The menu key has no place of its own: open it under the row.
+  const at = e.button === 2 ? { x: e.clientX, y: e.clientY } : (({ left, bottom }) => ({ x: left + 24, y: bottom }))(rowOf(hash).getBoundingClientRect());
+  goTo(hash);
+  openMenu(at.x, at.y, torrentMenu(current, {
     categories: [...store.categories.keys()].sort(), tags: [...store.tags].sort(), queueing: store.server.queueing,
     openLimits: () => { details.open(hash, 'limits'); show(); },
   }));
@@ -320,6 +372,7 @@ const settingsPage = new SettingsPage($('page-settings'), {
   },
 });
 function applyPrefs() {
+  document.querySelector('meta[name="color-scheme"]').content = { light: 'light', system: 'light dark' }[prefs.theme] || 'dark';
   document.body.classList.toggle('roomy', prefs.rows === 'roomy');
   for (const [key, box] of Object.entries(columnBoxes)) box.checked = prefs.columns.includes(key);
   groups.setColumns(prefs.columns);
