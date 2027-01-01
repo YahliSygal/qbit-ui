@@ -1,6 +1,6 @@
 // What the details panel says, as plain text.
 import { isSeeder, hostOf } from './tracker.js';
-import { isPack, toGoal, ruleHours } from './rules.js';
+import { toGoal, ruleHours } from './rules.js';
 import { size, speed, duration, date } from './format.js';
 
 // The sites count this themselves and qBittorrent can't see it, so it's counted from the day it was added.
@@ -12,7 +12,7 @@ function deadline(r, now) {
   const at = (d) => date(r.t.added_on + d * 86400, new Date(now * 1000));
   if (r.tracker.id !== 'hebits' || (isSeeder(r.t) && !r.pack)) return `about ${at(days)}`;
   // Outside the seeder "pack" is only assumed, so the nearer date has to be there too.
-  return r.t.tags.includes('hebits-pack') ? `about ${at(PACK_DEADLINE)}` : `about ${at(days)}, or ${at(PACK_DEADLINE)} for a pack`;
+  return isSeeder(r.t) ? `about ${at(PACK_DEADLINE)}` : `about ${at(days)}, or ${at(PACK_DEADLINE)} for a pack`;
 }
 
 const pieceSize = (b) => (b >= 1048576 ? `${Math.round(b / 1048576)} MB` : `${Math.round(b / 1024)} KB`);
@@ -22,7 +22,7 @@ export function overview(r, p, rules, now = Date.now() / 1000) {
   if (rule && r.complete && seeding.done === false && seeding.tone === 'owes') {
     const more = toGoal(t, rule);
     out.push([`To reach ${rule.ratio === 1 ? '1:1' : rule.ratio + 'x'}`, size(more, true) + (t.upspeed > 0 ? `, about ${duration(more / t.upspeed)}` : '')]);
-    const total = ruleHours(rule, isPack(t, r.tracker));
+    const total = ruleHours(rule, r.pack);
     out.push(['Or keep seeding', `${duration(seeding.left)} of ${total >= 72 && total % 24 === 0 ? `${total / 24} days` : `${total} hours`}`]);
   } else out.push([r.complete ? 'Seeding' : 'Downloading', seeding.text]);
   const due = seeding.done === true ? null : deadline(r, now);
@@ -42,7 +42,7 @@ export function overview(r, p, rules, now = Date.now() / 1000) {
 }
 
 // Trackers write these messages, and some put the announce address in them.
-export const redact = (s) => (s || '').replace(/[a-z][a-z0-9+.-]*:\/\/\S+/gi, '(address hidden)').replace(/[a-z0-9_-]{20,}/gi, '(hidden)');
+export const redact = (s) => (s || '').replace(/[a-z][a-z0-9+.-]*:\/\/\S+/gi, '(address hidden)').replace(/[a-z0-9]{20,}/gi, '(hidden)');
 
 const STATUS = ['Off', 'Not contacted yet', 'Working', 'Updating', 'Not working'];
 const known = (n) => (n >= 0 ? String(n) : '');

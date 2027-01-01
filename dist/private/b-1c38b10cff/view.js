@@ -3,9 +3,9 @@ import { trackerOf, fromLabel } from './tracker.js';
 import { seedingStatus, isPack, isComplete, isStopped, isBroken } from './rules.js';
 
 // A row: the torrent plus everything worked out from it.
-export function derive(t, { rules, hosts, failing = false }) {
-  const tracker = trackerOf(t, hosts);
-  const pack = isPack(t, tracker);
+export function derive(t, { rules, packTag, hosts, failing = false }) {
+  const tracker = trackerOf(t, hosts, rules);
+  const pack = isPack(t, tracker, packTag);
   const stopped = isStopped(t);
   const trackerDown = failing && t.private === true && !stopped;
   const problem = t.state === 'missingFiles' ? 'Files missing' : t.state === 'error' ? 'Error' : trackerDown ? 'Tracker not working' : '';

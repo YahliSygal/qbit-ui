@@ -5,7 +5,7 @@ import { el } from './dom.js';
 import { pausePlan, startPlan, split, skippedText, tagBlocked, limitGroups } from './actions.js';
 import { deleteText } from './deleting.js';
 import { count } from './format.js';
-import { DEFAULT_RULES as rules } from './rules.js';
+import { prefs } from './state.js';
 
 const hashes = (rows) => rows.map((r) => r.t.hash).join('|');
 const these = (rows) => (rows.length === 1 ? rows[0].t.name : count(rows.length, 'torrent'));
@@ -21,7 +21,7 @@ function reason(e) {
 }
 
 // Runs the calls, then tells. True when it worked.
-async function run(calls, done, failed) {
+export async function run(calls, done, failed) {
   let worked = false;
   try {
     await calls();
@@ -136,7 +136,7 @@ export async function saveFile(rows) {
 export async function remove(rows) {
   let files = false;
   try { files = !!(await api.preferences()).delete_torrent_content_files; } catch { /* then it starts unticked */ }
-  const d = deleteText(rows, rules);
+  const d = deleteText(rows, prefs.rules);
   const box = el('input', { type: 'checkbox', checked: files });
   const body = [];
   if (rows.length === 1) body.push(para(rows[0].t.name, 'soft'));

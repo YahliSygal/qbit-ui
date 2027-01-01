@@ -1,6 +1,6 @@
 """The UI in a real qBittorrent 5.1.0: a throwaway container with small torrents made here. Their trackers are .invalid names, which never resolve.
 Run it with a Python that has Playwright:  PLAYWRIGHT_BROWSERS_PATH=... python tests/real/check.py"""
-import base64, hashlib, http.cookiejar, json, os, pathlib, shutil, subprocess, tempfile, time, urllib.parse, urllib.request, uuid
+import base64, hashlib, http.cookiejar, json, os, pathlib, re, shutil, subprocess, tempfile, time, urllib.parse, urllib.request, uuid
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -189,6 +189,48 @@ try:
         page.screenshot(path=os.environ.get("SHOT", str(tmp / "shot.png")))
         assert not problems or all("409" in x or "415" in x for x in problems), problems
 
+        # Settings, in the real thing
+        real = lambda: json.loads(call("app/preferences"))
+        call("torrents/editCategory", category="books", savePath="/downloads/a", downloadPathEnabled="true", downloadPath="/downloads/unfinished")
+        page.wait_for_timeout(2500)
+        before = real()
+        page.get_by_role("link", name="Settings").click()
+        expect(page.get_by_text("qBittorrent v5.1.0")).to_be_visible()
+        side = lambda n: page.get_by_role("navigation", name="Settings sections").get_by_role("button", name=n).click()
+        save = page.get_by_role("button", name="Save changes")
+        side("Speed")
+        page.get_by_label("Download, KiB/s").first.fill("5000")
+        page.get_by_label("Use them on a schedule").check()
+        page.get_by_label("Days").select_option("Thursday")
+        page.get_by_role("textbox", name="From").fill("07:15")
+        page.get_by_role("textbox", name="To", exact=True).fill("17:00")
+        side("Queue")
+        page.get_by_label("Active downloads").fill("45")
+        side("Connection")
+        page.get_by_label("Upload slots in total").fill("200")
+        side("Advanced")
+        page.get_by_label("Disk write mode").select_option("Write-through")
+        page.get_by_label("Banned addresses").fill("192.0.2.1\n192.0.2.2")
+        page.get_by_label("Stop every torrent at a ratio").check()
+        page.get_by_label("That ratio", exact=False).fill("3.5")
+        save.click()
+        expect(page.locator("#message")).to_have_text("Saved.×")
+        want = {"dl_limit": 5120000, "scheduler_enabled": True, "scheduler_days": 6, "schedule_from_hour": 7, "schedule_from_min": 15, "schedule_to_hour": 17, "schedule_to_min": 0, "max_active_downloads": 45,
+                "max_uploads": 200, "disk_io_write_mode": 2, "banned_IPs": "192.0.2.1\n192.0.2.2", "max_ratio_enabled": True, "max_ratio": 3.5}
+        after = real()
+        changed = {k: v for k, v in after.items() if before[k] != v}
+        assert changed == {k: v for k, v in want.items() if before[k] != v}, changed
+        side("Downloads")
+        page.locator(".row").filter(has_text="books").get_by_role("button", name="Edit").click()
+        page.get_by_role("dialog").get_by_role("textbox").fill("/downloads/b")
+        page.get_by_role("button", name="Save", exact=True).click()
+        until(lambda: json.loads(call("torrents/categories"))["books"] == {"name": "books", "savePath": "/downloads/b", "download_path": "/downloads/unfinished"}, "category keeps its download folder")
+        side("Advanced")
+        page.get_by_role("button", name="Open log").click()
+        expect(page.get_by_role("log")).to_contain_text("qBittorrent")
+        assert "PASSKEY" not in page.content()
+        page.get_by_role("link", name="All torrents").click()
+
         # A restart, now with the login skipped for everyone, the way Yahli's own setup works for his network
         call("app/setPreferences", json=json.dumps({"bypass_auth_subnet_whitelist_enabled": True, "bypass_auth_subnet_whitelist": "0.0.0.0/0"}))
         docker("stop", "-t", "20", NAME)
@@ -200,6 +242,11 @@ try:
         fresh = b.new_context().new_page()
         fresh.goto(URL)
         fresh.wait_for_selector("tbody tr")
+        fresh.get_by_role("link", name="Settings").click()
+        fresh.get_by_role("button", name="Switch to the normal UI").click()
+        fresh.get_by_role("button", name="Switch", exact=True).click()
+        expect(fresh).to_have_title(re.compile("qBittorrent"))
+        assert real()["alternative_webui_enabled"] is False
         b.close()
     print("all good")
 finally:

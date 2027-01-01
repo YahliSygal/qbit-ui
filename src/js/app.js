@@ -10,16 +10,15 @@ import * as cmd from './commands.js';
 import { SeederPage } from './seederpage.js';
 import { pausePlan, startPlan } from './actions.js';
 import { COLUMN } from './columns.js';
-import { DEFAULT_RULES } from './rules.js';
+import { prefs } from './state.js';
+import { SettingsPage } from './settingspage.js';
 import { needsTrackerLookup, hostOf } from './tracker.js';
 import { derive, tabsOf, matches, compare, groupsOf, orderGroups, moveGroup, allTrackersFail, TABS } from './view.js';
-import { loadPrefs, savePrefs, COLUMNS } from './prefs.js';
+import { savePrefs, COLUMNS } from './prefs.js';
 import { size, speed, count } from './format.js';
 import { say } from './dialogs.js';
 
 const $ = (id) => document.getElementById(id);
-const prefs = loadPrefs();
-const rules = DEFAULT_RULES;
 const store = new Store();
 const rows = new Map(); // hash: the torrent with everything worked out
 
@@ -63,7 +62,7 @@ async function round() {
 
 const work = (hash) => {
   const t = store.torrents.get(hash);
-  if (t) rows.set(hash, derive(t, { rules, hosts: hosts.get(hash), failing: failing.has(hash) }));
+  if (t) rows.set(hash, derive(t, { rules: prefs.rules, packTag: prefs.packTag, hosts: hosts.get(hash), failing: failing.has(hash) }));
 };
 
 // The few things the list itself doesn't say. A handful per round, so the list keeps moving.
@@ -134,6 +133,7 @@ function show() {
   if (!loaded) return;
   const all = [...rows.values()];
   showSummary(all);
+  if (page === 'settings') return;
   if (page === 'seeder') {
     keepSelected(seederPage.show(all, prefs.seederSize, selected));
     details.update(rows.get(details.hash));
@@ -162,7 +162,7 @@ function show() {
   shown = order.filter((id) => byId.has(id)).map((id) => byId.get(id));
   // Only what's on the page can be selected, so an action never touches something hidden.
   keepSelected(listed.map((r) => r.t.hash));
-  groups.show(shown, { sort: prefs.sort, rules, headers: prefs.groupBy !== 'none', selected });
+  groups.show(shown, { sort: prefs.sort, rules: prefs.rules, headers: prefs.groupBy !== 'none', selected });
   details.update(rows.get(details.hash));
   const plan = pausePlan(all, Date.now() / 1000), stopped = startPlan(all);
   $('pause-others').disabled = !plan.stop.length;
@@ -250,7 +250,7 @@ main.addEventListener('contextmenu', (e) => {
   }));
 });
 document.addEventListener('keydown', (e) => {
-  if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'a' || e.target.closest('input, textarea, select, dialog')) return;
+  if (page === 'settings' || !(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'a' || e.target.closest('input, textarea, select, dialog')) return;
   e.preventDefault();
   for (const h of inOrder()) selected.add(h);
   show();
@@ -283,6 +283,7 @@ const groupButtons = buttons($('grouping'), [['tracker', 'Tracker'], ['category'
 
 $('filter').addEventListener('input', (e) => { query = e.target.value; show(); });
 
+const columnBoxes = {};
 for (const key of COLUMNS) {
   const box = el('input', { type: 'checkbox', checked: prefs.columns.includes(key) });
   box.addEventListener('change', () => {
@@ -290,6 +291,7 @@ for (const key of COLUMNS) {
     groups.setColumns(prefs.columns);
     changed();
   });
+  columnBoxes[key] = box;
   $('columns').append(el('label', {}, box, COLUMN[key].label));
 }
 // Firefox can't tie a popover to its button in CSS yet. Placed before it opens, so it never jumps.
@@ -303,23 +305,47 @@ $('columns').addEventListener('beforetoggle', (e) => {
 
 // --- the pages
 
-const PAGES = ['all', 'seeder'];
+const PAGES = ['all', 'seeder', 'settings'];
 const seederPage = new SeederPage($('page-seeder'), () => show());
+const settingsPage = new SettingsPage($('page-settings'), {
+  categories: () => [...store.categories.values()].sort((a, b) => a.name.localeCompare(b.name)),
+  groups: () => orderGroups(prefs.order.tracker, groupsOf([...rows.values()], 'tracker').map((g) => g.id)),
+  running: () => [...rows.values()].filter((r) => !r.stopped),
+  // The UI's own settings were saved.
+  applied() {
+    savePrefs(prefs);
+    applyPrefs();
+    for (const hash of rows.keys()) work(hash);
+    show();
+  },
+});
+function applyPrefs() {
+  document.body.classList.toggle('roomy', prefs.rows === 'roomy');
+  for (const [key, box] of Object.entries(columnBoxes)) box.checked = prefs.columns.includes(key);
+  groups.setColumns(prefs.columns);
+}
 let page = '';
 function openPage() {
   const to = PAGES.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'all';
   if (to === page) return;
+  if (page === 'settings' && settingsPage.dirty) {
+    history.replaceState(null, '', '#settings'); // stay until he answers
+    settingsPage.leave().then((yes) => { if (yes) location.hash = to; });
+    return;
+  }
   const first = !page;
   page = to;
   for (const p of PAGES) $(`page-${p}`).hidden = p !== page;
   for (const a of document.querySelectorAll('.nav')) a.hash === `#${page}` ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
   document.body.dataset.page = page;
+  if (page === 'settings') settingsPage.open();
   if (first) return;
   details.close(); // also clears the selection and shows the page
   scrollTo(0, 0);
 }
 addEventListener('hashchange', openPage);
+addEventListener('beforeunload', (e) => { if (settingsPage.dirty) e.preventDefault(); });
 
-groups.setColumns(prefs.columns);
+applyPrefs();
 openPage();
 round();

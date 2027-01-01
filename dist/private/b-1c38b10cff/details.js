@@ -5,7 +5,7 @@ import { el, setText, attr } from './dom.js';
 import { Grid } from './grid.js';
 import { overview, trackerRows, limitText } from './facts.js';
 import { isSeeder } from './tracker.js';
-import { DEFAULT_RULES as rules } from './rules.js';
+import { prefs } from './state.js';
 import { size, speed } from './format.js';
 
 const TABS = [['overview', 'Overview'], ['files', 'Files'], ['trackers', 'Trackers'], ['peers', 'Peers'], ['limits', 'Limits']];
@@ -113,7 +113,7 @@ export class Details {
   #empty = null;
 
   #overview(p) {
-    const { t } = this.#row, facts = overview(this.#row, p, rules);
+    const { t } = this.#row, facts = overview(this.#row, p, prefs.rules);
     const foot = [['Saved in', t.save_path], ['Category', t.category || 'None'], ['Tags', t.tags.join(', ') || 'None']], names = facts.map(([k]) => k).join();
     if (this.#loadedFor !== names) {
       this.#loadedFor = names;

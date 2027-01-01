@@ -20,6 +20,12 @@ test('a partial update merges only the fields it brings', () => {
   assert.deepEqual([...r.changed], ['h1']); assert.equal(s.rid, 2);
   assert.equal(s.server.dl_info_speed, 7); assert.equal(s.server.up_info_speed, 1);
 });
+test('a category update merges too: it can bring only the field that changed', () => {
+  const s = new Store();
+  s.apply(full({}, { categories: { a: { name: 'a', savePath: '/x', download_path: '/d' } } }));
+  s.apply({ rid: 2, categories: { a: { savePath: '/y' } } });
+  assert.deepEqual(s.categories.get('a'), { name: 'a', savePath: '/y', download_path: '/d' });
+});
 test('removals', () => {
   const s = new Store();
   s.apply(full({ h1: {}, h2: {} }));

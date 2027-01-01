@@ -1,6 +1,8 @@
 import json, os, pathlib, subprocess, urllib.request
 import pytest
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
+
+expect.set_options(timeout=15000)  # searching 500 rows is slow in Firefox, and the page only asks every 2 seconds
 
 ROOT = pathlib.Path(__file__).parents[2]
 URL = "http://127.0.0.1:18271"

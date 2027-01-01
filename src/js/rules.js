@@ -27,7 +27,7 @@ export const isStopped = (t) => t.state === 'stoppedUP' || t.state === 'stoppedD
 export const isBroken = (t) => t.state === 'error' || t.state === 'missingFiles';
 
 // On HeBits a pack seeds longer. The seeder's script tags its own; everything else there counts as a pack (Yahli's choice).
-export const isPack = (t, tracker) => tracker.id === 'hebits' && (!isSeeder(t) || t.tags.includes('hebits-pack'));
+export const isPack = (t, tracker, packTag = 'hebits-pack') => tracker.id === 'hebits' && (!isSeeder(t) || t.tags.includes(packTag));
 
 export const ruleHours = (rule, pack) => (pack ? rule.packHours : rule.hours);
 const goal = (t, rule) => rule.ratio * Math.max(t.downloaded || 0, t.size || 0);

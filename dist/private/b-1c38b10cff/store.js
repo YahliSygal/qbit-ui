@@ -39,7 +39,7 @@ export class Store {
       this.torrents.set(hash, t);
       changed.add(hash);
     }
-    for (const [name, c] of Object.entries(data.categories || {})) this.categories.set(name, c);
+    for (const [name, c] of Object.entries(data.categories || {})) this.categories.set(name, { ...this.categories.get(name), ...c });
     for (const name of data.categories_removed || []) this.categories.delete(name);
     for (const name of data.tags || []) this.tags.add(name);
     for (const name of data.tags_removed || []) this.tags.delete(name);

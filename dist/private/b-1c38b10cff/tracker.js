@@ -20,10 +20,12 @@ const byHost = (host) => KNOWN.find((k) => k.hosts.some((h) => host === h || hos
 const isAddress = (host) => host.startsWith('[') || /^\d{1,3}(\.\d{1,3}){3}$/.test(host);
 
 // `lookedUp`: the hosts torrents/trackers gave, once it was asked.
-export function trackerOf(t, lookedUp) {
+// `rules` can hold trackers Yahli added in Settings, as 'custom:<host>'.
+export function trackerOf(t, lookedUp, rules = {}) {
   if (isSeeder(t) || t.tags.includes('hebits')) return known('hebits');
   const hosts = t.host ? [t.host] : lookedUp || [];
   for (const k of KNOWN) if (hosts.some((h) => byHost(h) === k)) return known(k.id);
+  for (const [id, r] of Object.entries(rules)) if (r.host && hosts.some((h) => h === r.host || h.endsWith('.' + r.host))) return { id, name: r.name, rule: id };
   const named = hosts.filter((h) => !isAddress(h));
   if (t.private === false || (hosts.length && !named.length)) return { id: 'public', name: 'Public', rule: 'public' };
   if (named.length) return { id: 'host:' + named[0], name: named[0], rule: null };
