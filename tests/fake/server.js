@@ -10,10 +10,14 @@ const DIST = new URL('../../dist/', import.meta.url).pathname;
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
 const saved = JSON.parse(readFileSync(new URL('torrents.json', import.meta.url)));
 
+const savedPreferences = JSON.parse(readFileSync(new URL('preferences.json', import.meta.url)));
+
 const unix = () => Math.floor(Date.now() / 1000);
-let torrents, server, rid, sent, refuse = '', posts = [], log = [], needLogin = false, loggedIn = false, broken = false;
+let preferences, categories, torrents, server, rid, sent, refuse = '', posts = [], log = [], needLogin = false, loggedIn = false, broken = false;
 
 function reset() {
+  preferences = { ...savedPreferences };
+  categories = { Sonarr: { name: 'Sonarr', savePath: '/data/sonarr' }, Radarr: { name: 'Radarr', savePath: '/data/radarr' }, 'hebits-seed': { name: 'hebits-seed', savePath: '/data/seeds' }, books: { name: 'books', savePath: '', download_path: '/data/unfinished' } };
   const now = unix();
   torrents = new Map(saved.slice(0, COUNT).map((t) => [t.hash, { ...t, files: structuredClone(t.files), fields: { ...t.fields, added_on: now - t.ago, completion_on: t.fields.progress < 1 ? -1 : now - Math.floor(t.fields.seeding_time), last_activity: now - t.active_ago } }]));
   server = { connection_status: 'connected', dl_info_speed: 11.4e6, up_info_speed: 7.1e6, dl_info_data: 41e9, up_info_data: 96e9, total_peer_connections: 48, free_space_on_disk: 1.2e12, use_alt_speed_limits: false, queueing: true };
@@ -38,7 +42,7 @@ function maindata(asked) {
   const now = new Map([...torrents].map(([h, t]) => [h, whole(t.fields)]));
   const full = !sent || asked !== rid;
   const out = { rid: ++rid };
-  if (full) Object.assign(out, { full_update: true, torrents: Object.fromEntries(now), categories: Object.fromEntries(['Sonarr', 'Radarr', 'hebits-seed', 'books'].map((name) => [name, { name }])), tags: ['hebits', 'hebits-done', 'hebits-pack', 'hebits-points', 'hebits-ratio', 'movies'], server_state: server, trackers: { [saved[0].trackers[0]]: [saved[0].hash] } });
+  if (full) Object.assign(out, { full_update: true, torrents: Object.fromEntries(now), categories, tags: ['hebits', 'hebits-done', 'hebits-pack', 'hebits-points', 'hebits-ratio', 'movies'], server_state: server, trackers: { [saved[0].trackers[0]]: [saved[0].hash] } });
   else {
     const diff = {};
     for (const [h, f] of now) {
@@ -70,6 +74,7 @@ function act(api, form) {
   if (api === 'torrents/delete') for (const t of some) torrents.delete(t.hash);
   if (api === 'torrents/filePrio') some[0].files[form.id].priority = Number(form.priority);
   if (api === 'torrents/renameFile') some[0].files.find((f) => f.name === form.oldPath).name = form.newPath;
+  if (api === 'app/setPreferences') for (const [k, v] of Object.entries(JSON.parse(form.json))) if (k in preferences && k !== 'async_io_threads') preferences[k] = v; // that one it "refuses"
   return api === 'torrents/add' ? 'Ok.' : '';
 }
 const trackers = (t) => t.trackers.map((url) => ({ url, tier: 0, status: t.failing ? 4 : 2, msg: t.failing ? 'unregistered torrent' : '' }));
@@ -112,7 +117,9 @@ createServer(async (req, res) => {
   if (api === 'torrents/info') return json([...torrents.values()].filter((x) => x.fields.private && !/^stopped/.test(x.fields.state)).map((x) => ({ hash: x.hash, ...x.fields, trackers: trackers(x) })));
   if (api === 'torrents/properties') return t ? json({ up_speed_avg: 111e3, total_wasted: 0, reannounce: 1290, nb_connections: 6, nb_connections_limit: 100, pieces_num: 3077, piece_size: 8388608, completion_date: t.fields.completion_on }) : text('', 404);
   if (api === 'sync/torrentPeers') return json({ rid: 1, full_update: true, peers: { '203.0.113.24:6881': { ip: '203.0.113.24', port: 6881, client: '<b>qBittorrent</b> 5.1', progress: 0.71, dl_speed: 0, up_speed: 1.9e6, uploaded: 2.2e9 }, '[2001:db8::1]:51413': { ip: '2001:db8::1', port: 51413, client: 'Deluge 2.1', progress: 0.12, dl_speed: 0, up_speed: 0, uploaded: 0 } } });
-  if (api === 'app/preferences') return json({ delete_torrent_content_files: true });
+  if (api === 'app/preferences') return json(preferences);
+  if (api === 'app/version') return text('v5.1.0');
+  if (api === 'log/main') return json([{ id: 0, timestamp: unix(), type: 1, message: 'Started <b>fine</b>' }, { id: 1, timestamp: unix(), type: 4, message: `Tracker error: https://hebits.net/${'PASSKEY'.repeat(5)}/announce` }, { id: 2, timestamp: unix(), type: 8, message: 'Disk is full' }]);
   if (api === 'torrents/export') return text('d4:infode');
   if (api && req.method === 'POST') {
     const form = Object.fromEntries(new URLSearchParams(body));

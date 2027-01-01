@@ -33,7 +33,7 @@ test('only api.js and the login page talk to qBittorrent, and api.js changes thi
   for (const [name, text] of source) assert.doesNotMatch(text, /hashes[:=] ?['"]?all/, name); // start with "all" takes force start off the seeder's torrents
   const api = source.find(([n]) => n === '/js/api.js')[1];
   const posts = [...api.matchAll(/post\('([^']+)'/g)].map((m) => m[1]).sort();
-  assert.deepEqual(posts, ['torrents/add', 'torrents/addTags', 'torrents/bottomPrio', 'torrents/decreasePrio', 'torrents/delete', 'torrents/filePrio', 'torrents/increasePrio', 'torrents/reannounce', 'torrents/recheck', 'torrents/removeTags', 'torrents/rename', 'torrents/renameFile',
+  assert.deepEqual(posts, ['app/setPreferences', 'torrents/add', 'torrents/addTags', 'torrents/bottomPrio', 'torrents/decreasePrio', 'torrents/delete', 'torrents/editCategory', 'torrents/filePrio', 'torrents/increasePrio', 'torrents/reannounce', 'torrents/recheck', 'torrents/removeTags', 'torrents/rename', 'torrents/renameFile',
     'torrents/setCategory', 'torrents/setDownloadLimit', 'torrents/setForceStart', 'torrents/setLocation', 'torrents/setShareLimits', 'torrents/setSuperSeeding', 'torrents/setUploadLimit', 'torrents/start', 'torrents/stop',
     'torrents/toggleSequentialDownload', 'torrents/topPrio', 'transfer/banPeers']);
 });

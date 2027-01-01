@@ -148,10 +148,10 @@ def test_updates_keep_rows_and_scroll(ui, fake):
 
 def test_a_restart_recovers_by_itself(ui, fake):
     fake.steer(freeze=True)
-    expect(ui.get_by_text("Lost connection, trying again")).to_be_visible()
+    expect(ui.locator("#flag-lost")).to_have_text("Lost connection, trying again")
     assert ui.locator("tbody tr").count() == 500
     fake.steer(freeze=False, restart=True, remove=[h(9)])
-    expect(ui.get_by_text("Lost connection, trying again")).to_be_hidden(timeout=25000)
+    expect(ui.locator("#flag-lost")).to_be_hidden(timeout=25000)
     expect(ui.get_by_text("debian-13-amd64-DVD-1.iso")).to_have_count(0)
     assert ui.locator("tbody tr").count() == 499
 
@@ -176,7 +176,7 @@ def test_login(page, fake):
     page.keyboard.press("Enter")
     page.wait_for_selector("tbody tr")
     fake.steer(login=True)  # the session ends
-    expect(page.get_by_label("Password")).to_be_visible()
+    expect(page.locator("#login")).to_be_visible()
 
 
 def test_fits_at_1280(ui):

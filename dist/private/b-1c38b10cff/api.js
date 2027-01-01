@@ -35,6 +35,8 @@ export const peers = (hash) => get('sync/torrentPeers', { hash, rid: 0 });
 export const info = (hashes) => get('torrents/info', { hashes });
 export const runningPrivate = () => get('torrents/info', { filter: 'running', private: true, includeTrackers: true });
 export const preferences = () => get('app/preferences');
+export const version = async () => (await send('app/version', '')).text();
+export const log = (levels) => get('log/main', levels);
 export const torrentFile = async (hash) => (await send('torrents/export', `?${new URLSearchParams({ hash })}`)).blob();
 
 // --- changing. `hashes` is always a list joined with |, never the word for every torrent.
@@ -61,4 +63,6 @@ export const queue = (hashes, where) => ({
 export const setFilePriority = (hash, id, priority) => post('torrents/filePrio', { hash, id, priority });
 export const renameFile = (hash, oldPath, newPath) => post('torrents/renameFile', { hash, oldPath, newPath });
 export const banPeer = (peers) => post('transfer/banPeers', { peers });
+export const setPreferences = (changes) => post('app/setPreferences', { json: JSON.stringify(changes) });
+export const editCategory = (form) => post('torrents/editCategory', form);
 export const add = (form) => post('torrents/add', form);
