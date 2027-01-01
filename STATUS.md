@@ -9,7 +9,7 @@ Updated 2027-01-01.
 2. Actions, details, menu, add, delete. Done.
 3. HeBits seeder page. Done.
 4. Settings. Done.
-5. Light theme, keyboard, 500-torrent check, README. **Built on `step-5-finish`, waiting for Yahli to try it.**
+5. Light theme, keyboard, 500-torrent check, README. Done.
 
 ## Decisions
 - Everything that changes something is a `post()` in `src/js/api.js`. A unit test holds the exact list, so a new one is added on purpose. Nothing is sent without a click.
@@ -37,3 +37,6 @@ Updated 2027-01-01.
 ## Found in 5.1.0 that the spec has differently
 - A stopped torrent's `tracker` isn't empty: qBittorrent falls back to the first tracker in its list. The lookup for an empty one is there anyway.
 - JS files are sent as `no-store`, only CSS is cached. The folder named after the build stays.
+
+## Open
+- Deleting a torrent with its files does not warn when another torrent uses the same files (cross-seeding). Offered to Yahli on 2027-01-01, who did not want it.
