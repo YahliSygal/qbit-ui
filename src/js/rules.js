@@ -33,7 +33,7 @@ export const ruleHours = (rule, pack) => (pack ? rule.packHours : rule.hours);
 const goal = (t, rule) => rule.ratio * Math.max(t.downloaded || 0, t.size || 0);
 export const toGoal = (t, rule) => Math.max(0, goal(t, rule) - t.uploaded); // bytes still to upload
 
-const suffix = (t) => (isStopped(t) || isBroken(t) ? ', on hold' : t.state.startsWith('queued') ? ', queued' : '');
+const suffix = (t) => (isStopped(t) || isBroken(t) ? ', on hold' : t.state.startsWith('queued') ? ', queued' : t.state === 'stalledDL' ? ', stalled' : '');
 
 function downloading(t) {
   const out = { done: null, tone: 'loading', bar: t.progress, left: null };

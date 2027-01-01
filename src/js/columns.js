@@ -3,6 +3,7 @@ import { size, speed, duration, ratio, date } from './format.js';
 
 // A cell is { text, cls, sub, subCls, bar, tone, title }. Only text is needed.
 const muted = (text, on) => ({ text, cls: on ? 'quiet' : '' });
+const rate = (bytes, stalled) => muted(stalled && !bytes ? 'Stalled' : speed(bytes), !bytes);
 const swarm = (connected, total) => `${connected || 0} (${Math.max(0, total || 0)})`;
 const TONE = { done: 'done', loading: 'amber', waiting: 'amber', none: 'quiet', owes: '' };
 
@@ -30,8 +31,8 @@ export const COLUMN = {
   seeds: { label: 'Seeds', hint: 'Connected (total)', width: 6, right: true, cell: ({ t }) => ({ text: swarm(t.num_seeds, t.num_complete) }) },
   peers: { label: 'Peers', hint: 'Connected (total)', width: 6, right: true, cell: ({ t }) => ({ text: swarm(t.num_leechs, t.num_incomplete) }) },
   added: { label: 'Added', width: 9.5, right: true, cell: ({ t }) => ({ text: date(t.added_on) }) },
-  down: { label: 'Down', width: 7, right: true, cell: ({ t }) => muted(speed(t.dlspeed), !t.dlspeed) },
-  up: { label: 'Up', width: 7, right: true, cell: ({ t, stopped }) => (stopped ? muted('Paused', true) : muted(speed(t.upspeed), !t.upspeed)) },
+  down: { label: 'Down', width: 7, right: true, cell: ({ t }) => rate(t.dlspeed, t.state === 'stalledDL') },
+  up: { label: 'Up', width: 7, right: true, cell: ({ t, stopped }) => (stopped ? muted('Paused', true) : rate(t.upspeed, t.state === 'stalledUP')) },
   tags: { label: 'Tags', width: 11, first: 1, cell: ({ t }) => full(t.tags.join(', ')) },
   seeded: { label: 'Time seeded', width: 7, right: true, cell: ({ t }) => (t.seeding_time > 0 ? { text: duration(t.seeding_time) } : muted('0', true)) },
   active: { label: 'Last active', width: 8, right: true, cell: ({ t }) => ({ text: Date.now() / 1000 - t.last_activity < 60 ? 'Now' : date(t.last_activity) }) },
