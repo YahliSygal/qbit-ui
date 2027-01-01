@@ -67,6 +67,7 @@ test('preferences survive a round trip', () => {
   assert.equal(loadPrefs(m).groupBy, 'category');
 });
 test('missing, damaged or foreign preferences fall back to the defaults', () => {
+  assert.equal(DEFAULT_PREFS.seederSize, 800);
   for (const v of [undefined, '{', 'null', '[]', '{"v":99}', '{"v":1,"groupBy":"evil","columns":5,"sort":{"key":"zz","dir":3},"order":{"tracker":"x"},"refresh":"no"}'])
     assert.deepEqual(loadPrefs(mem(v)), DEFAULT_PREFS, v);
   assert.deepEqual(loadPrefs({ getItem() { throw new Error('blocked'); } }), DEFAULT_PREFS);

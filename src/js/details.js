@@ -1,7 +1,8 @@
 // The panel at the bottom: everything about one torrent.
 import * as api from './api.js';
 import * as cmd from './commands.js';
-import { el, setText, attr, arrange } from './dom.js';
+import { el, setText, attr } from './dom.js';
+import { Grid } from './grid.js';
 import { overview, trackerRows, limitText } from './facts.js';
 import { isSeeder } from './tracker.js';
 import { DEFAULT_RULES as rules } from './rules.js';
@@ -11,42 +12,6 @@ const TABS = [['overview', 'Overview'], ['files', 'Files'], ['trackers', 'Tracke
 const PRIORITY = [[0, 'Skip'], [1, 'Normal'], [6, 'High'], [7, 'Maximum']];
 const LOAD = { overview: api.properties, files: api.files, trackers: api.trackers, peers: api.peers };
 const MIN = 170;
-
-// A small table that keeps its rows. columns: [title, width %, right?]. make(item) gives the cells' elements or nothing for text.
-class Grid {
-  constructor(columns, { key, cells, make }) {
-    this.rows = new Map();
-    Object.assign(this, { key, cells, make });
-    this.body = el('tbody');
-    const heads = columns.map(([textContent, width, right]) => { const th = el('th', { scope: 'col', textContent, className: right ? 'r' : '' }); th.style.width = `${width}%`; return th; });
-    this.right = columns.map((c) => c[2]);
-    this.node = el('table', { className: 'mini' }, el('thead', {}, el('tr', {}, ...heads)), this.body);
-  }
-  show(items) {
-    const live = new Set();
-    arrange(this.body, items.map((item) => {
-      const key = this.key(item);
-      live.add(key);
-      let tr = this.rows.get(key);
-      if (!tr) {
-        tr = el('tr', {}, ...this.right.map((right, i) => el(i ? 'td' : 'th', { className: right ? 'r' : '', dir: i ? '' : 'auto' })));
-        tr.extra = this.make?.(tr, () => tr.item) || {};
-        this.rows.set(key, tr);
-      }
-      tr.item = item;
-      this.cells(item).forEach((c, i) => {
-        if (c === undefined) return;
-        const [text, cls] = Array.isArray(c) ? c : [c];
-        setText(tr.children[i], text);
-        if (i === 0 || text.length > 20) tr.children[i].title = text;
-        if (cls !== undefined) tr.children[i].className = `${this.right[i] ? 'r ' : ''}${cls}`.trim();
-      });
-      tr.extra.update?.(item);
-      return tr;
-    }));
-    for (const k of this.rows.keys()) if (!live.has(k)) this.rows.delete(k);
-  }
-}
 
 const GRID = {
   files: (hash) => new Grid([['File', 62], ['Size', 10, true], ['Done', 8, true], ['Priority', 12], ['', 8]], {

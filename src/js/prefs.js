@@ -15,6 +15,7 @@ export const DEFAULT_PREFS = {
   sort: { key: 'added', dir: -1 },
   refresh: 2,
   panel: 300, // height of the details
+  seederSize: 800, // GB. qBittorrent can't see the script's own number
 };
 
 const strings = (v) => Array.isArray(v) && v.every((s) => typeof s === 'string');
@@ -30,6 +31,7 @@ export function loadPrefs(storage = localStorage) {
   if (strings(s.columns)) p.columns = COLUMNS.filter((c) => s.columns.includes(c));
   if (['name', ...COLUMNS].includes(s.sort?.key) && [1, -1].includes(s.sort.dir)) p.sort = { key: s.sort.key, dir: s.sort.dir };
   if (s.refresh >= 1 && s.refresh <= 60) p.refresh = s.refresh;
+  if (s.seederSize >= 1 && s.seederSize <= 1e6) p.seederSize = s.seederSize;
   if (s.panel >= 170 && s.panel <= 3000) p.panel = s.panel;
   return p;
 }

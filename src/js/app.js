@@ -7,6 +7,7 @@ import { Details } from './details.js';
 import { openMenu } from './menu.js';
 import { torrentMenu } from './torrentmenu.js';
 import * as cmd from './commands.js';
+import { SeederPage } from './seederpage.js';
 import { pausePlan, startPlan } from './actions.js';
 import { COLUMN } from './columns.js';
 import { DEFAULT_RULES } from './rules.js';
@@ -133,6 +134,11 @@ function show() {
   if (!loaded) return;
   const all = [...rows.values()];
   showSummary(all);
+  if (page === 'seeder') {
+    keepSelected(seederPage.show(all, prefs.seederSize, selected));
+    details.update(rows.get(details.hash));
+    return;
+  }
 
   const found = all.filter((r) => matches(r, query));
   const counts = Object.fromEntries(TABS.map(([id]) => [id, 0]));
@@ -155,8 +161,7 @@ function show() {
   }
   shown = order.filter((id) => byId.has(id)).map((id) => byId.get(id));
   // Only what's on the page can be selected, so an action never touches something hidden.
-  const visible = new Set(listed.map((r) => r.t.hash));
-  for (const hash of selected) if (!visible.has(hash)) selected.delete(hash);
+  keepSelected(listed.map((r) => r.t.hash));
   groups.show(shown, { sort: prefs.sort, rules, headers: prefs.groupBy !== 'none', selected });
   details.update(rows.get(details.hash));
   const plan = pausePlan(all, Date.now() / 1000), stopped = startPlan(all);
@@ -195,7 +200,11 @@ function showSummary(all) {
 
 const selected = new Set();
 let anchor = '';
-const inOrder = () => shown.flatMap((g) => g.rows.map((r) => r.t.hash));
+function keepSelected(hashes) {
+  const visible = new Set(hashes);
+  for (const hash of selected) if (!visible.has(hash)) selected.delete(hash);
+}
+const inOrder = () => (page === 'seeder' ? seederPage.hashes : shown.flatMap((g) => g.rows.map((r) => r.t.hash)));
 const selectedRows = () => [...selected].map((h) => rows.get(h)).filter(Boolean);
 
 const details = new Details($('details'), prefs.panel, () => (selected.has(details.hash) ? selectedRows() : [rows.get(details.hash)].filter(Boolean)), {
@@ -220,15 +229,16 @@ function select(hash, { ctrl, shift }) {
   }
 }
 const rowAt = (e) => e.target.closest('tbody tr')?.hash;
-$('groups').addEventListener('mousedown', (e) => { if (e.shiftKey && rowAt(e)) e.preventDefault(); }); // no text selection
-$('groups').addEventListener('click', (e) => {
+const main = document.querySelector('main');
+main.addEventListener('mousedown', (e) => { if (e.shiftKey && rowAt(e)) e.preventDefault(); }); // no text selection
+main.addEventListener('click', (e) => {
   const hash = rowAt(e);
   if (!hash) return;
   select(hash, { ctrl: e.ctrlKey || e.metaKey, shift: e.shiftKey });
   if (selected.has(hash)) details.open(hash);
   show();
 });
-$('groups').addEventListener('contextmenu', (e) => {
+main.addEventListener('contextmenu', (e) => {
   const hash = rowAt(e);
   if (!hash) return;
   e.preventDefault();
@@ -291,5 +301,25 @@ $('columns').addEventListener('beforetoggle', (e) => {
   style.maxHeight = `${Math.max(160, innerHeight - b.bottom - 14)}px`;
 });
 
+// --- the pages
+
+const PAGES = ['all', 'seeder'];
+const seederPage = new SeederPage($('page-seeder'), () => show());
+let page = '';
+function openPage() {
+  const to = PAGES.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'all';
+  if (to === page) return;
+  const first = !page;
+  page = to;
+  for (const p of PAGES) $(`page-${p}`).hidden = p !== page;
+  for (const a of document.querySelectorAll('.nav')) a.hash === `#${page}` ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
+  document.body.dataset.page = page;
+  if (first) return;
+  details.close(); // also clears the selection and shows the page
+  scrollTo(0, 0);
+}
+addEventListener('hashchange', openPage);
+
 groups.setColumns(prefs.columns);
+openPage();
 round();
