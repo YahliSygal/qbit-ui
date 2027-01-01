@@ -28,7 +28,12 @@ test('no HTML from text, no inline scripts, no outside addresses', () => {
     assert.doesNotMatch(text.replace('http://www.w3.org/2000/svg', ''), /https?:\/\/\w/, name);
   }
 });
-test('step 1 cannot change anything: only the login page sends a POST', () => {
-  for (const [name, text] of source) if (name !== '/js/login.js') assert.doesNotMatch(text, /POST|method:/, name);
+test('only api.js and the login page talk to qBittorrent, and api.js changes things only through its list', () => {
   assert.deepEqual(source.filter(([, text]) => /fetch\(/.test(text)).map(([n]) => n).sort(), ['/js/api.js', '/js/login.js']);
+  for (const [name, text] of source) assert.doesNotMatch(text, /hashes[:=] ?['"]?all/, name); // start with "all" takes force start off the seeder's torrents
+  const api = source.find(([n]) => n === '/js/api.js')[1];
+  const posts = [...api.matchAll(/post\('([^']+)'/g)].map((m) => m[1]).sort();
+  assert.deepEqual(posts, ['torrents/add', 'torrents/addTags', 'torrents/bottomPrio', 'torrents/decreasePrio', 'torrents/delete', 'torrents/filePrio', 'torrents/increasePrio', 'torrents/reannounce', 'torrents/recheck', 'torrents/removeTags', 'torrents/rename', 'torrents/renameFile',
+    'torrents/setCategory', 'torrents/setDownloadLimit', 'torrents/setForceStart', 'torrents/setLocation', 'torrents/setShareLimits', 'torrents/setSuperSeeding', 'torrents/setUploadLimit', 'torrents/start', 'torrents/stop',
+    'torrents/toggleSequentialDownload', 'torrents/topPrio', 'transfer/banPeers']);
 });

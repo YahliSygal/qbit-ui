@@ -17,6 +17,7 @@ function add(name, tracker, o = {}) {
     fields: {
       name, category, tags, state, progress, size, total_size: size, completed, downloaded: completed, uploaded, amount_left: size - completed,
       ratio: completed ? uploaded / completed : 0, seeding_time: seeded, eta: 8640000, dlspeed: 0, upspeed: 0, num_seeds: 0, num_complete: 9, num_leechs: 0, num_incomplete: 3,
+      completion_on: 0, availability: 9.4, save_path: '/data/downloads', force_start: /^forced/.test(state), seq_dl: false, super_seeding: false, dl_limit: 0, up_limit: 0, ratio_limit: -2, seeding_time_limit: -2, inactive_seeding_time_limit: -2,
       private: tracker !== 'public', has_metadata: true, tracker: URLS[tracker], magnet_uri: `magnet:?xt=urn:btih:0&tr=${encodeURIComponent(URLS[tracker])}`, comment: '', ...rest,
     },
   });
@@ -48,6 +49,9 @@ add('Magnet Without Details', 'none', { sg: 0, progress: 0, state: 'metaDL', pri
 add('סדרה ישראלית עונה 1', 'hebits', { sg: 8, seeded: 20 * H, category: 'Sonarr' });
 for (const state of ['queuedUP', 'checkingUP', 'moving', 'checkingResumeData']) add(`State ${state}`, 'speedapp', { state, seeded: 5 * H });
 for (const state of ['queuedDL', 'stalledDL', 'checkingDL', 'forcedDL', 'forcedMetaDL']) add(`State ${state}`, 'public', { state, progress: 0.2 });
+
+add('Just Finished SpeedApp', 'speedapp', { seeded: 600 });
+add('Seeder But Stopped', 'hebits', { seeded: 10 * H, category: 'hebits-seed', tags: 'hebits, hebits-ratio', state: 'stoppedUP' });
 
 // Filler. A fixed sequence of "random" numbers, so the file is the same every time.
 let seed = 7;

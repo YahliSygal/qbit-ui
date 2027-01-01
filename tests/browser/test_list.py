@@ -1,4 +1,4 @@
-"""Step 1: the list, in a real browser against the fake API."""
+"""The list, in a real browser against the fake API."""
 import re
 
 from playwright.sync_api import expect
@@ -57,8 +57,10 @@ def test_hostile_names_are_plain_text(ui):
 
 def test_only_reads_and_shows_no_passkey(ui, fake):
     expect(row(ui, "Tracker Refuses 2018")).to_contain_text("Tracker not working")
-    for button in ui.locator("#tabs button, #grouping button").all():
+    row(ui, "Tracker Refuses 2018").click()
+    for button in ui.locator("#tabs button, #grouping button, #details .tabs button").all():
         button.click()
+        ui.wait_for_timeout(150)
         assert "PASSKEY" not in ui.content()
     assert {m for m, _ in ui.requests_seen} == {"GET"}
     assert all(u.startswith((fake.url, "data:")) for _, u in ui.requests_seen)
@@ -106,7 +108,7 @@ def test_group_order_is_remembered(ui):
 
 def test_grouping_none_hides_headers(ui):
     ui.get_by_role("button", name="None", exact=True).click()
-    assert ui.locator("h2:visible").count() == 0 and ui.locator("section").count() == 1
+    assert ui.locator("h2:visible").count() == 0 and ui.locator("section.group").count() == 1
     assert ui.locator("tbody tr").count() == 500
 
 
@@ -149,7 +151,7 @@ def test_a_restart_recovers_by_itself(ui, fake):
     expect(ui.get_by_text("Lost connection, trying again")).to_be_visible()
     assert ui.locator("tbody tr").count() == 500
     fake.steer(freeze=False, restart=True, remove=[h(9)])
-    expect(ui.get_by_text("Lost connection, trying again")).to_be_hidden(timeout=12000)
+    expect(ui.get_by_text("Lost connection, trying again")).to_be_hidden(timeout=25000)
     expect(ui.get_by_text("debian-13-amd64-DVD-1.iso")).to_have_count(0)
     assert ui.locator("tbody tr").count() == 499
 

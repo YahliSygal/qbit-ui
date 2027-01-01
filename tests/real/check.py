@@ -107,6 +107,84 @@ try:
         assert not problems, problems
         page.screenshot(path=os.environ.get("SHOT", str(tmp / "shot.png")))
 
+        # The actions, in the real thing
+        state = lambda n: [t for t in json.loads(call("torrents/info")) if t["name"] == n][0]
+        def until(f, what):
+            for _ in range(60):
+                if f(): return
+                page.wait_for_timeout(250)
+            raise AssertionError(what)
+        item = lambda label: page.locator(".menu button").filter(has=page.get_by_text(label, exact=True)).last.click()
+        def menu(n, *path):
+            row(n).click(button="right")
+            for label in path: item(label)
+        call("torrents/createCategory", category="books", savePath="")
+        page.wait_for_timeout(2500)
+        page.get_by_role("button", name="Pause everything except HeBits").click()
+        until(lambda: state("Public.iso")["state"] == "stoppedUP", "pause")
+        assert state("Season.S01.mkv")["state"] != "stoppedUP" and state("Elsewhere.mkv")["state"] != "stoppedUP"
+        expect(row("Public.iso")).to_contain_text("Paused")
+        call("torrents/setForceStart", hashes=state("Seeded.S01E01.mkv")["hash"], value="true")
+        page.get_by_role("button", name="Start all").click()
+        until(lambda: not [t for t in json.loads(call("torrents/info")) if t["state"].startswith("stopped")], "start all")
+        assert state("Seeded.S01E01.mkv")["force_start"] is True
+        menu("Public.iso", "Force start")
+        until(lambda: state("Public.iso")["force_start"], "force start")
+        menu("Public.iso", "Pause")
+        until(lambda: state("Public.iso")["state"] == "stoppedUP", "pause one")
+        assert state("Public.iso")["force_start"] is False  # 5.1.0 forgets it, which is why the seeder's are started forced
+        menu("Public.iso", "Category", "books")
+        until(lambda: state("Public.iso")["category"] == "books", "category")
+        menu("Public.iso", "Tags", "New tag")
+        page.get_by_label("Name").fill("movies, later")
+        page.keyboard.press("Enter")
+        until(lambda: state("Public.iso")["tags"] == "later, movies", "tags")
+        menu("Public.iso", "Rename")
+        page.get_by_label("Name in the list").fill("Renamed & 100% <b>")
+        page.keyboard.press("Enter")
+        until(lambda: any(t["name"] == "Renamed & 100% <b>" for t in json.loads(call("torrents/info"))), "rename")
+        details = page.locator("#details")
+        row("Missing.mkv").click()
+        for tab, text in [("Overview", "/downloads"), ("Files", "Missing.mkv"), ("Trackers", "tracker.invalid (passkey hidden)"), ("Peers", "Not connected to anyone")]:
+            details.get_by_role("button", name=tab).click()
+            expect(details).to_contain_text(text)
+            assert "PASSKEY" not in page.content()
+        details.get_by_role("button", name="Files").click()
+        details.get_by_label("Priority").select_option("High")
+        until(lambda: json.loads(call("torrents/files?hash=" + state("Missing.mkv")["hash"]))[0]["priority"] == 6, "priority")
+        details.get_by_role("button", name="Limits").click()
+        details.get_by_label("Upload limit").fill("100")
+        details.get_by_role("combobox", name="Stop after seeding").select_option("After hours")
+        details.get_by_label("Stop after seeding, After hours").fill("1.5")
+        details.get_by_role("button", name="Save limits").click()
+        until(lambda: (state("Missing.mkv")["up_limit"], state("Missing.mkv")["seeding_time_limit"], state("Missing.mkv")["ratio_limit"]) == (102400, 90, -2), "limits")
+        details.get_by_label("Download in order").check()
+        until(lambda: state("Missing.mkv")["seq_dl"], "in order")
+        with page.expect_download() as got: menu("Missing.mkv", "Save .torrent file")
+        assert got.value.suggested_filename == "Missing.mkv.torrent" and got.value.path().read_bytes()[:1] == b"d"
+        page.get_by_role("button", name="Add torrent").click()
+        new = {f"{i}.torrent": torrent(f"Added {i}", os.urandom(50_000), False, "udp://open.invalid:1337/announce") for i in (1, 2)}
+        page.locator("dialog input[type=file]").set_input_files([{"name": "same.torrent", "mimeType": "application/x-bittorrent", "buffer": b} for b in new.values()])
+        page.get_by_label("Start now").uncheck()
+        page.get_by_role("dialog").get_by_role("button", name="Add", exact=True).click()
+        expect(row("Added 1")).to_be_visible()
+        expect(row("Added 2")).to_be_visible()
+        until(lambda: state("Added 1")["state"] == "stoppedDL", "added stopped")
+        page.get_by_role("button", name="Add torrent").click()
+        page.locator("dialog input[type=file]").set_input_files([{"name": "bad.torrent", "mimeType": "application/x-bittorrent", "buffer": b"nonsense"}])
+        page.get_by_role("dialog").get_by_role("button", name="Add", exact=True).click()
+        expect(page.locator("#message")).to_contain_text("not a valid torrent file")
+        row("Added 1").click()
+        row("Added 2").click(modifiers=["ControlOrMeta"])
+        menu("Added 2", "Delete")
+        page.get_by_role("dialog").get_by_role("button", name="Delete", exact=True).click()
+        expect(page.locator("tbody tr")).to_have_count(7)
+        row("Elsewhere.mkv").click()
+        details.get_by_role("button", name="Overview").click()
+        page.wait_for_timeout(1500)
+        page.screenshot(path=os.environ.get("SHOT", str(tmp / "shot.png")))
+        assert not problems or all("409" in x or "415" in x for x in problems), problems
+
         # A restart, now with the login skipped for everyone, the way Yahli's own setup works for his network
         call("app/setPreferences", json=json.dumps({"bypass_auth_subnet_whitelist_enabled": True, "bypass_auth_subnet_whitelist": "0.0.0.0/0"}))
         docker("stop", "-t", "20", NAME)

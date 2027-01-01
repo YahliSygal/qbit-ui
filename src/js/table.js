@@ -1,14 +1,8 @@
 // Puts the groups on the page and keeps them current, touching only what changed.
+import { el, setText, arrange } from './dom.js';
 import { COLUMN, NAME } from './columns.js';
 import { ruleText } from './rules.js';
 import { size, speed, count } from './format.js';
-
-export function el(tag, props = {}, ...children) {
-  const e = Object.assign(document.createElement(tag), props);
-  e.append(...children);
-  return e;
-}
-export const setText = (e, text) => { if (e.textContent !== text) e.textContent = text; };
 
 const SVG = 'http://www.w3.org/2000/svg';
 function arrow(d) {
@@ -18,17 +12,6 @@ function arrow(d) {
   path.setAttribute('d', d);
   svg.append(path);
   return svg;
-}
-
-// Put `nodes` in `parent` in this order, moving only the ones that are out of place. moveBefore keeps focus and scrolling.
-function arrange(parent, nodes) {
-  let at = parent.firstChild;
-  for (const node of nodes) {
-    if (node === at) { at = at.nextSibling; continue; }
-    if (parent.moveBefore && node.isConnected) parent.moveBefore(node, at);
-    else parent.insertBefore(node, at);
-  }
-  while (at) { const next = at.nextSibling; at.remove(); at = next; }
 }
 
 function fillCell(cell, c, right) {
@@ -63,7 +46,7 @@ export class Groups {
   }
 
   // groups: in page order, each with its rows in order.
-  show(groups, { sort, rules, headers }) {
+  show(groups, { sort, rules, headers, selected }) {
     const live = new Set();
     const sections = groups.map((g, i) => {
       const view = this.#groups.get(g.id) || this.#newGroup(g);
@@ -75,20 +58,22 @@ export class Groups {
       return view.section;
     });
     arrange(this.#root, sections);
-    groups.forEach((g) => arrange(this.#groups.get(g.id).body, g.rows.map((row) => { live.add(row.t.hash); return this.#row(row); })));
+    groups.forEach((g) => arrange(this.#groups.get(g.id).body, g.rows.map((row) => { live.add(row.t.hash); return this.#row(row, selected); })));
     for (const hash of this.#rows.keys()) if (!live.has(hash)) this.#rows.delete(hash);
     for (const [id, v] of this.#groups) if (!v.section.isConnected) this.#groups.delete(id);
   }
 
-  #row(row) {
+  #row(row, selected) {
     let tr = this.#rows.get(row.t.hash);
     if (!tr) {
       tr = el('tr');
+      tr.hash = row.t.hash;
       for (const c of this.#columns) tr.append(c === NAME ? el('th', { scope: 'row', dir: 'auto' }) : el('td'));
       tr.firstChild.style.textAlign = 'left';
       this.#rows.set(row.t.hash, tr);
     }
     this.#columns.forEach((c, i) => fillCell(tr.children[i], c.cell(row), c.right));
+    tr.classList.toggle('sel', selected.has(row.t.hash));
     return tr;
   }
 

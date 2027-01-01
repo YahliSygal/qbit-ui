@@ -6,13 +6,19 @@ Updated 2027-01-01.
 
 ## Steps
 1. Read only: the list, groups, columns, tabs, seeding rules, login. Done; Yahli tried it on 2027-01-01.
-2. Actions, details, menu, add, delete. Not started.
+2. Actions, details, menu, add, delete. **Built on `step-2-actions`, waiting for Yahli to try it.**
 3. HeBits seeder page. Not started.
 4. Settings. Not started.
 5. Light theme, keyboard, 500-torrent check, README. Not started.
 
 ## Decisions
-- Step 1 sends only GET requests, apart from the login page. A unit test holds it to that; step 2 has to change that test on purpose.
+- Everything that changes something is a `post()` in `src/js/api.js`. A unit test holds the exact list, so a new one is added on purpose. Nothing is sent without a click.
+- Only torrents on the page can be selected: a filter or tab drops the hidden ones, so an action never touches something out of sight.
+- Stopped seeder torrents are started with force start on, because 5.1.0 forgets it when a torrent stops and the seeder relies on it.
+- Beyond the spec: force start can't be turned off for seeder torrents, the plain `hebits` tag is off limits on every torrent, and `hebits-seed` can't be picked as a category.
+- HeBits torrents outside the seeder show two hit and run deadlines (7 days, 20 for a pack), since "pack" is only assumed there.
+- The menu closes on the mouse wheel, not on `scroll` events, which also fire when the list shifts by itself.
+- Copying uses the old `execCommand`: the page is plain http, where the modern clipboard is blocked.
 - Passkeys stop at `store.js`: it keeps the tracker's host and drops the URL and the magnet link.
 - Torrents with no rule count under neither "Owes time" nor "Done", since the page can't know.
 - "Errors" needs every tracker's state, which the list doesn't have. One `torrents/info?filter=running&private=true&includeTrackers=true` every 5 minutes gives it.
